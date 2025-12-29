@@ -1,0 +1,28 @@
+{
+  "name": "@quarry-systems/drift-ai-core",
+  "version": "0.3.0-alpha.1",
+  "description": "AI agent core functionality for Drift (Managed Cyclic Graph)",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "keywords": [
+    "graph",
+    "ai",
+    "agent",
+    "workflow"
+  ],
+  "author": "Brett Nye",
+  "license": "SEE LICENSE IN LICENSE-AGPL AND LICENSE-COMMERCIAL.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuarrySystems/drift",
+    "directory": "drift-ai-core"
+  },
+  "bugs": {
+    "url": "https://github.com/QuarrySystems/drift/issues"
+  },
+  "homepage": "https://github.com/QuarrySystems/drift#readme",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  }
+}

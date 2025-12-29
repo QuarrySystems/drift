@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Questionnaire - Managed Cyclic Graph Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-container {
+            margin: 30px 0;
+            min-height: 200px;
+        }
+
+        .question {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .question.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question h2 {
+            color: #555;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .radio-option,
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .radio-option:hover,
+        .checkbox-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-option input,
+        .checkbox-option input {
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .completion-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .completion-screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .completion-screen h2 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        .completion-screen .checkmark {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: white;
+        }
+
+        .summary {
+            text-align: left;
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .summary h3 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .summary-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-item strong {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Customer Survey</h1>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+
+        <div class="question-container" id="questionContainer">
+            <!-- Questions will be dynamically inserted here -->
+        </div>
+
+        <div class="button-group">
+            <button class="btn-secondary" id="prevBtn" onclick="handlePrevious()">Previous</button>
+            <button class="btn-primary" id="nextBtn" onclick="handleNext()">Next</button>
+        </div>
+
+        <div class="status info" id="status" style="display: none;"></div>
+
+        <div class="completion-screen" id="completionScreen">
+            <div class="checkmark">✓</div>
+            <h2>Thank You!</h2>
+            <p>Your responses have been recorded.</p>
+            <div class="summary" id="summary"></div>
+            <button class="btn-primary" onclick="resetQuestionnaire()" style="margin-top: 20px;">Start Over</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        class QuestionnaireGraph {
+            constructor() {
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.currentNode = null;
+                this.startNode = null;
+                this.ctx = {
+                    data: {},
+                    injected: {},
+                    history: []
+                };
+            }
+
+            node(id, config) {
+                this.nodes.set(id, { id, ...config });
+                return this;
+            }
+
+            edge(from, to, guardId = null, priority = 0) {
+                this.edges.push({ from, to, guard: guardId, priority });
+                return this;
+            }
+
+            guard(id, fn) {
+                this.guards.set(id, fn);
+                return this;
+            }
+
+            start(nodeId) {
+                this.startNode = nodeId;
+                this.currentNode = nodeId;
+                return this;
+            }
+
+            execute(action) {
+                if (action) {
+                    this.ctx = action(this.ctx);
+                }
+            }
+
+            getNextNode() {
+                const validEdges = this.edges
+                    .filter(e => e.from === this.currentNode)
+                    .filter(e => !e.guard || this.guards.get(e.guard)?.(this.ctx))
+                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+
+                return validEdges[0]?.to || null;
+            }
+
+            getPreviousNode() {
+                return this.ctx.history[this.ctx.history.length - 1] || null;
+            }
+
+            moveToNode(nodeId) {
+                if (this.currentNode) {
+                    this.ctx.history.push(this.currentNode);
+                }
+                this.currentNode = nodeId;
+                const node = this.nodes.get(nodeId);
+                if (node?.onEnter) {
+                    this.execute(node.onEnter);
+                }
+            }
+
+            moveToPrevious() {
+                const prev = this.ctx.history.pop();
+                if (prev) {
+                    this.currentNode = prev;
+                    return true;
+                }
+                return false;
+            }
+
+            isComplete() {
+                const node = this.nodes.get(this.currentNode);
+                return node?.isEndpoint || false;
+            }
+
+            getCurrentNode() {
+                return this.nodes.get(this.currentNode);
+            }
+
+            setData(key, value) {
+                this.ctx.data[key] = value;
+            }
+
+            getData(key) {
+                return this.ctx.data[key];
+            }
+
+            getAllData() {
+                return { ...this.ctx.data };
+            }
+        }
+
+        // Build the questionnaire graph
+        const graph = new QuestionnaireGraph();
+
+        // Define guards
+        graph.guard('any', () => true);
+        graph.guard('isStudent', (ctx) => ctx.data.occupation === 'student');
+        graph.guard('isEmployed', (ctx) => ctx.data.occupation === 'employed');
+        graph.guard('likesProduct', (ctx) => ctx.data.satisfaction >= 4);
+
+        // Define nodes
+        graph
+            .node('welcome', {
+                question: 'What is your name?',
+                type: 'text',
+                dataKey: 'name',
+                onEnter: (ctx) => {
+                    showStatus('Welcome! Let\'s get started.', 'info');
+                    return ctx;
+                }
+            })
+            .node('email', {
+                question: 'What is your email address?',
+                type: 'email',
+                dataKey: 'email'
+            })
+            .node('occupation', {
+                question: 'What is your current occupation?',
+                type: 'radio',
+                dataKey: 'occupation',
+                options: [
+                    { value: 'student', label: 'Student' },
+                    { value: 'employed', label: 'Employed' },
+                    { value: 'self-employed', label: 'Self-Employed' },
+                    { value: 'other', label: 'Other' }
+                ]
+            })
+            .node('school', {
+                question: 'Which school do you attend?',
+                type: 'text',
+                dataKey: 'school'
+            })
+            .node('company', {
+                question: 'Which company do you work for?',
+                type: 'text',
+                dataKey: 'company'
+            })
+            .node('satisfaction', {
+                question: 'How satisfied are you with our product? (1-5)',
+                type: 'number',
+                dataKey: 'satisfaction',
+                min: 1,
+                max: 5
+            })
+            .node('recommendation', {
+                question: 'Would you recommend us to others?',
+                type: 'radio',
+                dataKey: 'recommendation',
+                options: [
+                    { value: 'yes', label: 'Yes, definitely!' },
+                    { value: 'maybe', label: 'Maybe' },
+                    { value: 'no', label: 'No' }
+                ]
+            })
+            .node('feedback', {
+                question: 'Any additional feedback?',
+                type: 'textarea',
+                dataKey: 'feedback'
+            })
+            .node('complete', {
+                isEndpoint: true,
+                onEnter: (ctx) => {
+                    showCompletion();
+                    return ctx;
+                }
+            });
+
+        // Define edges (flow)
+        graph
+            .edge('welcome', 'email', 'any', 10)
+            .edge('email', 'occupation', 'any', 10)
+            .edge('occupation', 'school', 'isStudent', 10)
+            .edge('occupation', 'company', 'isEmployed', 10)
+            .edge('occupation', 'satisfaction', 'any', 5) // fallback
+            .edge('school', 'satisfaction', 'any', 10)
+            .edge('company', 'satisfaction', 'any', 10)
+            .edge('satisfaction', 'recommendation', 'likesProduct', 10)
+            .edge('satisfaction', 'feedback', 'any', 5) // skip recommendation if low satisfaction
+            .edge('recommendation', 'feedback', 'any', 10)
+            .edge('feedback', 'complete', 'any', 10);
+
+        // Start the graph
+        graph.start('welcome');
+
+        // UI Functions
+        function renderQuestion() {
+            const node = graph.getCurrentNode();
+            if (!node || node.isEndpoint) return;
+
+            const container = document.getElementById('questionContainer');
+            const { question, type, dataKey, options, min, max } = node;
+            const currentValue = graph.getData(dataKey) || '';
+
+            let inputHTML = '';
+
+            switch (type) {
+                case 'text':
+                case 'email':
+                    inputHTML = `<input type="${type}" id="input_${dataKey}" value="${currentValue}" placeholder="Enter your ${dataKey}">`;
+                    break;
+                case 'number':
+                    inputHTML = `<input type="number" id="input_${dataKey}" value="${currentValue}" min="${min}" max="${max}" placeholder="Enter a number">`;
+                    break;
+                case 'textarea':
+                    inputHTML = `<textarea id="input_${dataKey}" placeholder="Enter your thoughts...">${currentValue}</textarea>`;
+                    break;
+                case 'radio':
+                    inputHTML = '<div class="radio-group">';
+                    options.forEach(opt => {
+                        const checked = currentValue === opt.value ? 'checked' : '';
+                        inputHTML += `
+                            <label class="radio-option">
+                                <input type="radio" name="${dataKey}" value="${opt.value}" ${checked}>
+                                <span>${opt.label}</span>
+                            </label>
+                        `;
+                    });
+                    inputHTML += '</div>';
+                    break;
+            }
+
+            container.innerHTML = `
+                <div class="question active">
+                    <h2>${question}</h2>
+                    <div class="input-group">
+                        ${inputHTML}
+                    </div>
+                </div>
+            `;
+
+            updateProgress();
+            updateButtons();
+        }
+
+        function updateProgress() {
+            const totalNodes = Array.from(graph.nodes.values()).filter(n => !n.isEndpoint).length;
+            const currentIndex = graph.ctx.history.length + 1;
+            const progress = (currentIndex / totalNodes) * 100;
+            document.getElementById('progressBar').style.width = `${Math.min(progress, 100)}%`;
+        }
+
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = graph.ctx.history.length === 0;
+            
+            const node = graph.getCurrentNode();
+            if (node?.isEndpoint) {
+                nextBtn.style.display = 'none';
+            } else {
+                nextBtn.style.display = 'block';
+            }
+        }
+
+        function getCurrentInputValue() {
+            const node = graph.getCurrentNode();
+            const { type, dataKey } = node;
+
+            if (type === 'radio') {
+                const selected = document.querySelector(`input[name="${dataKey}"]:checked`);
+                return selected ? selected.value : null;
+            } else {
+                const input = document.getElementById(`input_${dataKey}`);
+                return input ? input.value : null;
+            }
+        }
+
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 3000);
+        }
+
+        function showCompletion() {
+            document.getElementById('questionContainer').style.display = 'none';
+            document.querySelector('.button-group').style.display = 'none';
+            document.getElementById('completionScreen').classList.add('active');
+
+            const data = graph.getAllData();
+            const summaryHTML = Object.entries(data)
+                .map(([key, value]) => `
+                    <div class="summary-item">
+                        <strong>${key}:</strong> ${value}
+                    </div>
+                `)
+                .join('');
+
+            document.getElementById('summary').innerHTML = `
+                <h3>Your Responses:</h3>
+                ${summaryHTML}
+            `;
+        }
+
+        window.handleNext = function() {
+            const value = getCurrentInputValue();
+            const node = graph.getCurrentNode();
+
+            if (!value && node.type !== 'textarea') {
+                showStatus('Please provide an answer before continuing.', 'error');
+                return;
+            }
+
+            graph.setData(node.dataKey, value);
+            
+            const nextNode = graph.getNextNode();
+            if (nextNode) {
+                graph.moveToNode(nextNode);
+                renderQuestion();
+            } else {
+                showStatus('No next question available.', 'error');
+            }
+        };
+
+        window.handlePrevious = function() {
+            if (graph.moveToPrevious()) {
+                renderQuestion();
+            }
+        };
+
+        window.resetQuestionnaire = function() {
+            graph.ctx = { data: {}, injected: {}, history: [] };
+            graph.currentNode = graph.startNode;
+            
+            document.getElementById('questionContainer').style.display = 'block';
+            document.querySelector('.button-group').style.display = 'flex';
+            document.getElementById('completionScreen').classList.remove('active');
+            
+            renderQuestion();
+        };
+
+        // Initialize
+        renderQuestion();
+    </script>
+</body>
+</html>

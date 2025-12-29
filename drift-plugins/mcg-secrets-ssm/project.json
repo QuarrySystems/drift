@@ -1,0 +1,31 @@
+{
+  "name": "drift-secrets-ssm",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/drift/drift-plugins/mcg-secrets-ssm/src",
+  "projectType": "library",
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  },
+  "tags": ["drift", "plugin"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/drift/drift-plugins/mcg-secrets-ssm",
+        "main": "libs/drift/drift-plugins/mcg-secrets-ssm/src/index.ts",
+        "tsConfig": "libs/drift/drift-plugins/mcg-secrets-ssm/tsconfig.lib.json",
+        "assets": ["libs/drift/drift-plugins/mcg-secrets-ssm/*.md"]
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    }
+  }
+}

@@ -1,0 +1,860 @@
+<!-- Moved from root - see example-advanced-form.html in root for full content -->
+<!-- This file is a placeholder. The actual file should be copied from ../example-advanced-form.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Form - Graph Builder v3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dev-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .dev-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 500px;
+            max-height: 80vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            display: none;
+            overflow: hidden;
+            z-index: 999;
+        }
+
+        .dev-panel.active { display: flex; flex-direction: column; }
+
+        .dev-tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .dev-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            background: #f5f5f5;
+            border: none;
+            font-size: 14px;
+        }
+
+        .dev-tab.active {
+            background: white;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+
+        .dev-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+
+        .mermaid { background: white; }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        h1 { color: #333; margin-bottom: 10px; font-size: 28px; }
+        
+        .progress-bar {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-container { margin: 30px 0; min-height: 250px; }
+        .question { display: none; animation: fadeIn 0.3s ease; }
+        .question.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question h2 { color: #555; font-size: 20px; margin-bottom: 20px; }
+        .question p { color: #777; margin-bottom: 15px; font-size: 14px; }
+
+        input[type="text"], input[type="email"], input[type="number"], 
+        input[type="tel"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea { resize: vertical; min-height: 100px; }
+
+        .radio-group, .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .radio-option, .checkbox-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .radio-option:hover, .checkbox-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-option input, .checkbox-option input {
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .completion-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .completion-screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .completion-screen h2 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 20px;
+        }
+
+        .checkmark {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            color: white;
+        }
+
+        .summary {
+            text-align: left;
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .summary h3 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .summary-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-item strong {
+            color: #667eea;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #d32f2f;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDevPanel()">
+        🔧 Dev Mode
+    </div>
+
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-tabs">
+            <button class="dev-tab active" onclick="switchTab('graph')">Graph</button>
+            <button class="dev-tab" onclick="switchTab('data')">Data</button>
+            <button class="dev-tab" onclick="switchTab('info')">Info</button>
+        </div>
+        <div class="dev-content" id="devContent">
+            <div id="graphTab" class="tab-content">
+                <pre class="mermaid" id="mermaidGraph"></pre>
+            </div>
+            <div id="dataTab" class="tab-content" style="display:none;">
+                <pre id="dataView" style="font-size: 12px; overflow-x: auto;"></pre>
+            </div>
+            <div id="infoTab" class="tab-content" style="display:none;">
+                <pre id="infoView" style="font-size: 12px; white-space: pre-wrap;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Professional Services Survey</h1>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+
+        <div class="question-container" id="questionContainer"></div>
+
+        <div class="button-group">
+            <button class="btn-secondary" id="prevBtn" onclick="handlePrevious()">Previous</button>
+            <button class="btn-primary" id="nextBtn" onclick="handleNext()">Next</button>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="completion-screen" id="completionScreen">
+            <div class="checkmark">✓</div>
+            <h2>Thank You!</h2>
+            <p>Your responses have been recorded.</p>
+            <div class="summary" id="summary"></div>
+            <button class="btn-primary" onclick="resetQuestionnaire()" style="margin-top: 20px;">Start Over</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        class GraphBuilder {
+            constructor(id) {
+                this.id = id;
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.currentNode = null;
+                this.startNode = null;
+                this.ctx = { data: {}, history: [] };
+            }
+
+            guard(id, fn) {
+                this.guards.set(id, fn);
+                return this;
+            }
+
+            node(id, config) {
+                this.nodes.set(id, { id, ...config });
+                return this;
+            }
+
+            edge(from, to, guardId, priority = 0) {
+                this.edges.push({ from, to, guard: guardId, priority });
+                return this;
+            }
+
+            branch(from, config) {
+                const guardId = typeof config.when === 'string' ? config.when : `g:${from}->${config.then}`;
+                if (typeof config.when !== 'string') {
+                    this.guards.set(guardId, config.when);
+                }
+                this.edges.push({ from, to: config.then, guard: guardId, priority: config.priority || 0 });
+                return this;
+            }
+
+            sequence(ids, guardId = 'any', priority = 0) {
+                for (let i = 0; i < ids.length - 1; i++) {
+                    this.edge(ids[i], ids[i + 1], guardId, priority);
+                }
+                return this;
+            }
+
+            start(nodeId) {
+                this.startNode = nodeId;
+                this.currentNode = nodeId;
+                return this;
+            }
+
+            getNextNode() {
+                const validEdges = this.edges
+                    .filter(e => e.from === this.currentNode)
+                    .filter(e => !e.guard || this.guards.get(e.guard)?.(this.ctx))
+                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+                return validEdges[0]?.to || null;
+            }
+
+            moveToNode(nodeId) {
+                if (this.currentNode) {
+                    this.ctx.history.push(this.currentNode);
+                }
+                this.currentNode = nodeId;
+            }
+
+            moveToPrevious() {
+                const prev = this.ctx.history.pop();
+                if (prev) {
+                    this.currentNode = prev;
+                    return true;
+                }
+                return false;
+            }
+
+            getCurrentNode() {
+                return this.nodes.get(this.currentNode);
+            }
+
+            setData(key, value) {
+                this.ctx.data[key] = value;
+            }
+
+            getData(key) {
+                return this.ctx.data[key];
+            }
+
+            toMermaid() {
+                let mermaid = 'flowchart TD\n';
+                mermaid += `  START((Start)) --> ${this.startNode}\n`;
+                
+                for (const [id, node] of this.nodes) {
+                    const label = node.label || id;
+                    if (node.isEndpoint) {
+                        mermaid += `  ${id}([${label}])\n`;
+                    } else {
+                        mermaid += `  ${id}[${label}]\n`;
+                    }
+                }
+
+                for (const edge of this.edges) {
+                    const guard = edge.guard && edge.guard !== 'any' ? `|${edge.guard}|` : '';
+                    mermaid += `  ${edge.from} -->${guard} ${edge.to}\n`;
+                }
+
+                return mermaid;
+            }
+        }
+
+        // Guard Presets
+        const GuardPresets = {
+            any: () => () => true,
+            fieldEquals: (path, value) => (ctx) => {
+                const val = path.split('.').reduce((obj, key) => obj?.[key], ctx);
+                return val === value;
+            },
+            fieldTruthy: (path) => (ctx) => {
+                const val = path.split('.').reduce((obj, key) => obj?.[key], ctx);
+                return !!val;
+            },
+            numericCompare: (path, op, threshold) => (ctx) => {
+                const val = path.split('.').reduce((obj, key) => obj?.[key], ctx);
+                if (typeof val !== 'number') return false;
+                switch(op) {
+                    case '>': return val > threshold;
+                    case '>=': return val >= threshold;
+                    case '<': return val < threshold;
+                    case '<=': return val <= threshold;
+                    case '==': return val === threshold;
+                    default: return false;
+                }
+            }
+        };
+
+        // Build complex form graph
+        const graph = new GraphBuilder('professionalSurvey')
+            // Guards
+            .guard('any', GuardPresets.any())
+            .guard('isConsultant', GuardPresets.fieldEquals('data.role', 'consultant'))
+            .guard('isDeveloper', GuardPresets.fieldEquals('data.role', 'developer'))
+            .guard('isDesigner', GuardPresets.fieldEquals('data.role', 'designer'))
+            .guard('hasTeam', GuardPresets.fieldEquals('data.hasTeam', 'yes'))
+            .guard('highExperience', GuardPresets.numericCompare('data.experience', '>=', 5))
+            .guard('needsTraining', GuardPresets.fieldEquals('data.training', 'yes'))
+            .guard('interestedInTools', GuardPresets.fieldTruthy('data.toolsInterest'))
+
+            // Nodes
+            .node('welcome', {
+                label: 'Welcome',
+                question: 'Welcome! What is your name?',
+                type: 'text',
+                dataKey: 'name',
+                help: 'Please enter your full name'
+            })
+            .node('email', {
+                label: 'Email',
+                question: 'What is your email address?',
+                type: 'email',
+                dataKey: 'email',
+                help: 'We\'ll use this to send you a copy of your responses'
+            })
+            .node('role', {
+                label: 'Role',
+                question: 'What is your primary professional role?',
+                type: 'radio',
+                dataKey: 'role',
+                options: [
+                    { value: 'developer', label: 'Software Developer' },
+                    { value: 'designer', label: 'UX/UI Designer' },
+                    { value: 'consultant', label: 'Consultant' },
+                    { value: 'manager', label: 'Project Manager' },
+                    { value: 'other', label: 'Other' }
+                ]
+            })
+            .node('experience', {
+                label: 'Experience',
+                question: 'How many years of professional experience do you have?',
+                type: 'number',
+                dataKey: 'experience',
+                min: 0,
+                max: 50,
+                help: 'Enter the number of years'
+            })
+            .node('devStack', {
+                label: 'Tech Stack',
+                question: 'What is your primary technology stack?',
+                type: 'checkbox',
+                dataKey: 'stack',
+                options: [
+                    { value: 'javascript', label: 'JavaScript/TypeScript' },
+                    { value: 'python', label: 'Python' },
+                    { value: 'java', label: 'Java' },
+                    { value: 'csharp', label: 'C#/.NET' },
+                    { value: 'other', label: 'Other' }
+                ]
+            })
+            .node('designTools', {
+                label: 'Design Tools',
+                question: 'Which design tools do you primarily use?',
+                type: 'checkbox',
+                dataKey: 'designTools',
+                options: [
+                    { value: 'figma', label: 'Figma' },
+                    { value: 'sketch', label: 'Sketch' },
+                    { value: 'adobe', label: 'Adobe XD' },
+                    { value: 'other', label: 'Other' }
+                ]
+            })
+            .node('consultingArea', {
+                label: 'Consulting Area',
+                question: 'What is your primary consulting focus?',
+                type: 'radio',
+                dataKey: 'consultingArea',
+                options: [
+                    { value: 'strategy', label: 'Business Strategy' },
+                    { value: 'tech', label: 'Technology Consulting' },
+                    { value: 'process', label: 'Process Improvement' },
+                    { value: 'other', label: 'Other' }
+                ]
+            })
+            .node('hasTeam', {
+                label: 'Team',
+                question: 'Do you manage a team?',
+                type: 'radio',
+                dataKey: 'hasTeam',
+                options: [
+                    { value: 'yes', label: 'Yes' },
+                    { value: 'no', label: 'No' }
+                ]
+            })
+            .node('teamSize', {
+                label: 'Team Size',
+                question: 'How many people are on your team?',
+                type: 'number',
+                dataKey: 'teamSize',
+                min: 1,
+                max: 100
+            })
+            .node('training', {
+                label: 'Training Interest',
+                question: 'Are you interested in professional training opportunities?',
+                type: 'radio',
+                dataKey: 'training',
+                options: [
+                    { value: 'yes', label: 'Yes, very interested' },
+                    { value: 'maybe', label: 'Maybe, depends on the topic' },
+                    { value: 'no', label: 'Not at this time' }
+                ]
+            })
+            .node('trainingTopics', {
+                label: 'Training Topics',
+                question: 'Which training topics interest you most?',
+                type: 'checkbox',
+                dataKey: 'trainingTopics',
+                options: [
+                    { value: 'leadership', label: 'Leadership & Management' },
+                    { value: 'technical', label: 'Technical Skills' },
+                    { value: 'soft', label: 'Soft Skills' },
+                    { value: 'industry', label: 'Industry Knowledge' }
+                ]
+            })
+            .node('toolsInterest', {
+                label: 'Tools',
+                question: 'Would you like to learn about productivity tools?',
+                type: 'radio',
+                dataKey: 'toolsInterest',
+                options: [
+                    { value: 'yes', label: 'Yes' },
+                    { value: 'no', label: 'No' }
+                ]
+            })
+            .node('feedback', {
+                label: 'Feedback',
+                question: 'Any additional comments or feedback?',
+                type: 'textarea',
+                dataKey: 'feedback',
+                help: 'Optional - share any thoughts you have'
+            })
+            .node('complete', {
+                label: 'Complete',
+                isEndpoint: true
+            })
+
+            // Flow - Start sequence
+            .start('welcome')
+            .sequence(['welcome', 'email', 'role', 'experience'], 'any', 10)
+
+            // Role-specific branches
+            .branch('experience', { when: 'isDeveloper', then: 'devStack', priority: 10 })
+            .branch('experience', { when: 'isDesigner', then: 'designTools', priority: 10 })
+            .branch('experience', { when: 'isConsultant', then: 'consultingArea', priority: 10 })
+            .edge('experience', 'hasTeam', 'any', 5) // fallback
+
+            // Converge role-specific paths
+            .edge('devStack', 'hasTeam', 'any', 10)
+            .edge('designTools', 'hasTeam', 'any', 10)
+            .edge('consultingArea', 'hasTeam', 'any', 10)
+
+            // Team management branch
+            .branch('hasTeam', { when: 'hasTeam', then: 'teamSize', priority: 10 })
+            .edge('hasTeam', 'training', 'any', 5)
+            .edge('teamSize', 'training', 'any', 10)
+
+            // Training branch
+            .branch('training', { when: 'needsTraining', then: 'trainingTopics', priority: 10 })
+            .edge('training', 'toolsInterest', 'any', 5)
+            .edge('trainingTopics', 'toolsInterest', 'any', 10)
+
+            // Final sequence
+            .sequence(['toolsInterest', 'feedback', 'complete'], 'any', 10);
+
+        // UI Functions
+        function renderQuestion() {
+            const node = graph.getCurrentNode();
+            if (!node || node.isEndpoint) return;
+
+            const container = document.getElementById('questionContainer');
+            const { question, type, dataKey, options, min, max, help } = node;
+            const currentValue = graph.getData(dataKey) || '';
+
+            let inputHTML = '';
+
+            switch (type) {
+                case 'text':
+                case 'email':
+                    inputHTML = `<input type="${type}" id="input_${dataKey}" value="${currentValue}" placeholder="Enter your ${dataKey}">`;
+                    break;
+                case 'number':
+                    inputHTML = `<input type="number" id="input_${dataKey}" value="${currentValue}" min="${min || 0}" max="${max || 100}">`;
+                    break;
+                case 'textarea':
+                    inputHTML = `<textarea id="input_${dataKey}" placeholder="Enter your thoughts...">${currentValue}</textarea>`;
+                    break;
+                case 'radio':
+                    inputHTML = '<div class="radio-group">';
+                    options.forEach(opt => {
+                        const checked = currentValue === opt.value ? 'checked' : '';
+                        inputHTML += `
+                            <label class="radio-option">
+                                <input type="radio" name="${dataKey}" value="${opt.value}" ${checked}>
+                                <span>${opt.label}</span>
+                            </label>
+                        `;
+                    });
+                    inputHTML += '</div>';
+                    break;
+                case 'checkbox':
+                    inputHTML = '<div class="checkbox-group">';
+                    const selectedValues = Array.isArray(currentValue) ? currentValue : [];
+                    options.forEach(opt => {
+                        const checked = selectedValues.includes(opt.value) ? 'checked' : '';
+                        inputHTML += `
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="${dataKey}" value="${opt.value}" ${checked}>
+                                <span>${opt.label}</span>
+                            </label>
+                        `;
+                    });
+                    inputHTML += '</div>';
+                    break;
+            }
+
+            const helpHTML = help ? `<p>${help}</p>` : '';
+
+            container.innerHTML = `
+                <div class="question active">
+                    <h2>${question}</h2>
+                    ${helpHTML}
+                    <div class="input-group">
+                        ${inputHTML}
+                    </div>
+                </div>
+            `;
+
+            updateProgress();
+            updateButtons();
+            updateDevPanel();
+        }
+
+        function updateProgress() {
+            const totalNodes = Array.from(graph.nodes.values()).filter(n => !n.isEndpoint).length;
+            const currentIndex = graph.ctx.history.length + 1;
+            const progress = (currentIndex / totalNodes) * 100;
+            document.getElementById('progressBar').style.width = `${Math.min(progress, 100)}%`;
+        }
+
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = graph.ctx.history.length === 0;
+            
+            const node = graph.getCurrentNode();
+            if (node?.isEndpoint) {
+                nextBtn.style.display = 'none';
+            } else {
+                nextBtn.style.display = 'block';
+            }
+        }
+
+        function getCurrentInputValue() {
+            const node = graph.getCurrentNode();
+            const { type, dataKey } = node;
+
+            if (type === 'radio') {
+                const selected = document.querySelector(`input[name="${dataKey}"]:checked`);
+                return selected ? selected.value : null;
+            } else if (type === 'checkbox') {
+                const checked = Array.from(document.querySelectorAll(`input[name="${dataKey}"]:checked`));
+                return checked.map(el => el.value);
+            } else {
+                const input = document.getElementById(`input_${dataKey}`);
+                return input ? input.value : null;
+            }
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.classList.add('active');
+            setTimeout(() => errorEl.classList.remove('active'), 3000);
+        }
+
+        function showCompletion() {
+            document.getElementById('questionContainer').style.display = 'none';
+            document.querySelector('.button-group').style.display = 'none';
+            document.getElementById('completionScreen').classList.add('active');
+
+            const data = graph.ctx.data;
+            const summaryHTML = Object.entries(data)
+                .map(([key, value]) => {
+                    const displayValue = Array.isArray(value) ? value.join(', ') : value;
+                    return `
+                        <div class="summary-item">
+                            <strong>${key}:</strong> ${displayValue}
+                        </div>
+                    `;
+                })
+                .join('');
+
+            document.getElementById('summary').innerHTML = `
+                <h3>Your Responses:</h3>
+                ${summaryHTML}
+            `;
+        }
+
+        window.handleNext = function() {
+            const value = getCurrentInputValue();
+            const node = graph.getCurrentNode();
+
+            if (!value || (Array.isArray(value) && value.length === 0)) {
+                if (node.type !== 'textarea') {
+                    showError('Please provide an answer before continuing.');
+                    return;
+                }
+            }
+
+            graph.setData(node.dataKey, value);
+            
+            const nextNode = graph.getNextNode();
+            if (nextNode) {
+                graph.moveToNode(nextNode);
+                renderQuestion();
+            } else {
+                showError('No next question available.');
+            }
+        };
+
+        window.handlePrevious = function() {
+            if (graph.moveToPrevious()) {
+                renderQuestion();
+            }
+        };
+
+        window.resetQuestionnaire = function() {
+            graph.ctx = { data: {}, history: [] };
+            graph.currentNode = graph.startNode;
+            
+            document.getElementById('questionContainer').style.display = 'block';
+            document.querySelector('.button-group').style.display = 'flex';
+            document.getElementById('completionScreen').classList.remove('active');
+            
+            renderQuestion();
+        };
+
+        // Dev Panel Functions
+        window.toggleDevPanel = function() {
+            document.getElementById('devPanel').classList.toggle('active');
+            updateDevPanel();
+        };
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.dev-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').style.display = 'block';
+            
+            if (tab === 'graph') {
+                updateMermaid();
+            }
+        };
+
+        function updateDevPanel() {
+            // Update data view
+            document.getElementById('dataView').textContent = JSON.stringify(graph.ctx.data, null, 2);
+            
+            // Update info view
+            const info = `
+Graph ID: ${graph.id}
+Current Node: ${graph.currentNode}
+Total Nodes: ${graph.nodes.size}
+Total Edges: ${graph.edges.length}
+History: ${graph.ctx.history.join(' → ')}
+            `.trim();
+            document.getElementById('infoView').textContent = info;
+            
+            // Update mermaid if visible
+            if (document.getElementById('graphTab').style.display !== 'none') {
+                updateMermaid();
+            }
+        }
+
+        function updateMermaid() {
+            const mermaidCode = graph.toMermaid();
+            const el = document.getElementById('mermaidGraph');
+            el.textContent = mermaidCode;
+            el.removeAttribute('data-processed');
+            mermaid.init(undefined, el);
+        }
+
+        // Initialize
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        renderQuestion();
+    </script>
+</body>
+</html>

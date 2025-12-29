@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Risk Manager - MCG Real-Time Risk Control</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDev()">🔧 View Risk Flow</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-content">
+            <h2>Risk Management MCG Flow</h2>
+            <pre class="mermaid" id="mermaidGraph"></pre>
+            <div class="why-box">
+                <h3>🎯 Why MCG for Trading:</h3>
+                <ul>
+                    <li><strong>Multi-Level Checks:</strong> Safe → Warning → Danger → Critical</li>
+                    <li><strong>Auto-Remediation:</strong> Reduce exposure automatically</li>
+                    <li><strong>Bounded Retries:</strong> Max 3 adjustments before escalation</li>
+                    <li><strong>Escalation Path:</strong> Alert → Adjust → Halt → Emergency</li>
+                    <li><strong>Full Audit Trail:</strong> Every action logged for compliance</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Left Panel: Controls -->
+        <div class="panel">
+            <h2>📊 Trading Controls</h2>
+            
+            <div class="risk-meter">
+                <div class="risk-level safe" id="riskLevel">SAFE</div>
+                <div class="risk-label" id="riskLabel">All systems normal</div>
+            </div>
+            
+            <button class="btn-trade" onclick="simulateTrade('buy')">📈 Buy 100 shares</button>
+            <button class="btn-trade" onclick="simulateTrade('sell')">📉 Sell 100 shares</button>
+            <button class="btn-danger" onclick="simulateVolatility()">⚡ Simulate Market Crash (-25%)</button>
+            <button class="btn-secondary" onclick="resetSystem()">🔄 Reset System</button>
+            
+            <div class="info-box">
+                <h3>🎯 MCG Risk Features:</h3>
+                <ul>
+                    <li><strong>Multi-Level Checks:</strong> 4 risk levels</li>
+                    <li><strong>Auto-Remediation:</strong> Reduces exposure</li>
+                    <li><strong>Loop Control:</strong> Max 3 auto-adjustments</li>
+                    <li><strong>Escalation:</strong> Alerts risk team</li>
+                    <li><strong>State Tracking:</strong> Full history</li>
+                </ul>
+            </div>
+
+            <div class="comparison-box">
+                <h3>❌ Why DAG/Cyclic Can't Work:</h3>
+                <div class="comparison-item dag">
+                    <strong>DAG:</strong> Can't loop back after adjustments
+                </div>
+                <div class="comparison-item cyclic">
+                    <strong>Cyclic:</strong> Would reduce position infinitely
+                </div>
+                <div class="comparison-item mcg">
+                    <strong>MCG:</strong> Bounded retries + escalation ✅
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel: Main Display -->
+        <div class="panel">
+            <h1>Real-Time Risk Manager</h1>
+            <p class="subtitle">MCG-powered multi-level risk control with auto-remediation</p>
+            
+            <div class="position-card">
+                <div class="position-header">
+                    <div class="position-symbol" id="symbol">AAPL</div>
+                    <div class="position-pnl positive" id="pnl">+$0</div>
+                </div>
+                <div class="position-detail">
+                    <span>Position:</span>
+                    <span id="position">0 shares</span>
+                </div>
+                <div class="position-detail">
+                    <span>Entry Price:</span>
+                    <span id="entryPrice">$150.00</span>
+                </div>
+                <div class="position-detail">
+                    <span>Current Price:</span>
+                    <span id="currentPrice">$150.00</span>
+                </div>
+                <div class="position-detail">
+                    <span>Auto-Adjustments:</span>
+                    <span id="adjustCount">0 / 3</span>
+                </div>
+            </div>
+            
+            <div class="metric-grid">
+                <div class="metric-box exposure">
+                    <div class="metric-label">Portfolio Exposure</div>
+                    <div class="metric-value" id="exposure">$0</div>
+                </div>
+                <div class="metric-box drawdown">
+                    <div class="metric-label">Max Drawdown</div>
+                    <div class="metric-value" id="drawdown">0%</div>
+                </div>
+                <div class="metric-box var">
+                    <div class="metric-label">Value at Risk (95%)</div>
+                    <div class="metric-value" id="var">$0</div>
+                </div>
+                <div class="metric-box sharpe">
+                    <div class="metric-label">Risk Score</div>
+                    <div class="metric-value" id="riskScore">0</div>
+                </div>
+            </div>
+            
+            <h3>Recent Actions</h3>
+            <div class="action-history" id="actionHistory">
+                <div class="action-item">
+                    <div class="action-type">System Initialized</div>
+                    <div class="action-desc">Risk management system online</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Alert Log -->
+        <div class="panel">
+            <h2>🚨 Alert Log</h2>
+            <p class="subtitle">Real-time risk monitoring and escalation</p>
+            <div class="alert-log" id="alertLog"></div>
+        </div>
+    </div>
+
+    <script src="risk-graph.js"></script>
+</body>
+</html>

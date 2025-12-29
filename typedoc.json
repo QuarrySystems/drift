@@ -1,0 +1,46 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "./drift-core/src/index.ts",
+    "./drift-contracts/src/index.ts",
+    "./drift-testing/src/index.ts",
+    "./drift-ai-core/src/index.ts"
+  ],
+  "out": "../../docs-drift",
+  "name": "Drift - Managed Cyclic Graph",
+  "readme": "./DOCUMENTATION_GUIDE.md",
+  "excludePrivate": true,
+  "excludeProtected": false,
+  "excludeExternals": true,
+  "excludeInternal": false,
+  "theme": "default",
+  "navigationLinks": {
+    "GitHub": "https://github.com/quarry-systems/drift",
+    "Examples": "https://github.com/quarry-systems/drift/tree/main/examples"
+  },
+  "categorizeByGroup": true,
+  "categoryOrder": [
+    "Graph Builder",
+    "Execution",
+    "Services",
+    "Testing",
+    "Monitoring",
+    "Errors",
+    "Contracts",
+    "AI Core",
+    "*"
+  ],
+  "sort": ["source-order"],
+  "visibilityFilters": {
+    "protected": false,
+    "private": false,
+    "inherited": true,
+    "external": false
+  },
+  "searchInComments": true,
+  "searchInDocuments": true,
+  "skipErrorChecking": true,
+  "compilerOptions": {
+    "skipLibCheck": true
+  }
+}

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Document Approval Workflow - Why MCG is Essential</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: 400px 1fr 450px; gap: 20px; }
+        .panel { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+        h1 { color: #333; margin-bottom: 10px; font-size: 24px; }
+        h2 { color: #555; margin-bottom: 15px; font-size: 18px; }
+        .subtitle { color: #666; margin-bottom: 20px; font-size: 14px; }
+        
+        .scenario-btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: left;
+        }
+        .scenario-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102,126,234,0.4); }
+        .scenario-title { font-size: 16px; margin-bottom: 5px; }
+        .scenario-desc { font-size: 12px; opacity: 0.9; }
+        
+        .status-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .status-item:last-child { border-bottom: none; }
+        .status-label { color: #666; }
+        .status-value { font-weight: 600; color: #333; }
+        
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-pending { background: #ffc107; color: #000; }
+        .badge-approved { background: #4caf50; color: white; }
+        .badge-rejected { background: #f44336; color: white; }
+        .badge-revision { background: #ff9800; color: white; }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        .timeline-item {
+            position: relative;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid;
+            animation: slideIn 0.3s;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .timeline-item.submit { border-color: #2196f3; }
+        .timeline-item.review { border-color: #9c27b0; }
+        .timeline-item.reject { border-color: #f44336; }
+        .timeline-item.revise { border-color: #ff9800; }
+        .timeline-item.approve { border-color: #4caf50; }
+        .timeline-item.escalate { border-color: #e91e63; }
+        
+        .timeline-header {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .timeline-detail {
+            font-size: 13px;
+            color: #666;
+        }
+        .timeline-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .why-mcg {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .why-mcg h3 {
+            color: #856404;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .why-mcg ul {
+            margin-left: 20px;
+            color: #856404;
+        }
+        .why-mcg li {
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .comparison {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .comparison h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .comparison-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .comparison-dag { background: #ffebee; color: #c62828; }
+        .comparison-cyclic { background: #fff3e0; color: #e65100; }
+        .comparison-mcg { background: #e8f5e9; color: #2e7d32; }
+        
+        .dev-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 600;
+        }
+        .dev-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 700px;
+            max-height: 85vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1999;
+        }
+        .dev-panel.active { display: flex; }
+        .dev-content { flex: 1; overflow: auto; padding: 20px; }
+        .mermaid { background: #f8f9fa; padding: 15px; border-radius: 8px; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDev()">🔧 View Graph</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-content">
+            <h2>MCG Flow Visualization</h2>
+            <pre class="mermaid" id="mermaidGraph"></pre>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>📋 Scenarios</h2>
+            <p class="subtitle">Each scenario shows why MCG is essential</p>
+            
+            <button class="scenario-btn" onclick="runScenario('simple')">
+                <div class="scenario-title">✅ Simple Approval</div>
+                <div class="scenario-desc">Submit → Review → Approve (DAG could handle this)</div>
+            </button>
+            
+            <button class="scenario-btn" onclick="runScenario('oneRevision')">
+                <div class="scenario-title">🔄 One Revision</div>
+                <div class="scenario-desc">Submit → Review → Reject → Revise → Review → Approve (needs loop)</div>
+            </button>
+            
+            <button class="scenario-btn" onclick="runScenario('multipleRevisions')">
+                <div class="scenario-title">🔁 Multiple Revisions</div>
+                <div class="scenario-desc">3 revision attempts with state tracking (regular cyclic would loop forever)</div>
+            </button>
+            
+            <button class="scenario-btn" onclick="runScenario('escalation')">
+                <div class="scenario-title">⚠️ Escalation</div>
+                <div class="scenario-desc">Max revisions reached → escalate to senior (needs budget control)</div>
+            </button>
+            
+            <button class="scenario-btn" onclick="runScenario('multiStage')">
+                <div class="scenario-title">🎯 Multi-Stage Review</div>
+                <div class="scenario-desc">Technical → Legal → Executive reviews with independent remediation</div>
+            </button>
+            
+            <button class="scenario-btn" onclick="runScenario('complex')">
+                <div class="scenario-title">🚀 Complex Workflow</div>
+                <div class="scenario-desc">Multiple reviewers, conditional paths, revision tracking, escalation</div>
+            </button>
+            
+            <div class="why-mcg">
+                <h3>🎯 Why MCG is Essential:</h3>
+                <ul>
+                    <li><strong>Loop Control:</strong> Prevent infinite revision loops</li>
+                    <li><strong>State Tracking:</strong> Remember all previous attempts</li>
+                    <li><strong>Budget Management:</strong> Max 3 revisions per stage</li>
+                    <li><strong>Escalation:</strong> Auto-escalate when budget exceeded</li>
+                    <li><strong>History:</strong> Full audit trail of all decisions</li>
+                    <li><strong>Context-Aware:</strong> Decisions based on entire workflow history</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h1>Document Approval Workflow</h1>
+            <p class="subtitle">Advanced MCG example showing capabilities impossible with DAG or regular cyclic graphs</p>
+            
+            <div class="status-card">
+                <h3 style="margin-bottom: 15px;">Current Status</h3>
+                <div class="status-item">
+                    <span class="status-label">Document:</span>
+                    <span class="status-value" id="docName">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Status:</span>
+                    <span id="statusBadge">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Current Stage:</span>
+                    <span class="status-value" id="currentStage">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Revision Count:</span>
+                    <span class="status-value" id="revisionCount">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Total Steps:</span>
+                    <span class="status-value" id="totalSteps">0</span>
+                </div>
+            </div>
+            
+            <h3 style="margin-bottom: 15px;">Workflow Timeline</h3>
+            <div class="timeline" id="timeline"></div>
+        </div>
+
+        <div class="panel">
+            <h2>🔍 Why DAG/Cyclic Can't Handle This</h2>
+            
+            <div class="comparison">
+                <h4>❌ DAG (Directed Acyclic Graph)</h4>
+                <div class="comparison-item comparison-dag">
+                    <strong>Problem:</strong> Can't loop back for revisions<br>
+                    Submit → Review → Reject → ??? (can't go back to revise)
+                </div>
+            </div>
+            
+            <div class="comparison">
+                <h4>⚠️ Regular Cyclic Graph</h4>
+                <div class="comparison-item comparison-cyclic">
+                    <strong>Problem 1:</strong> Infinite loops<br>
+                    Submit → Review → Reject → Revise → Review → Reject → ... (forever)<br><br>
+                    <strong>Problem 2:</strong> No state tracking<br>
+                    Can't remember how many revisions attempted<br><br>
+                    <strong>Problem 3:</strong> No escalation<br>
+                    No way to detect "tried too many times"
+                </div>
+            </div>
+            
+            <div class="comparison">
+                <h4>✅ MCG (Managed Cyclic Graph)</h4>
+                <div class="comparison-item comparison-mcg">
+                    <strong>Solution:</strong> Controlled loops with state<br>
+                    • Tracks revision count in context<br>
+                    • Guards check: revisionCount < 3<br>
+                    • Auto-escalates when budget exceeded<br>
+                    • Full history of all attempts<br>
+                    • Idempotency prevents duplicate work<br>
+                    • Resumable if interrupted
+                </div>
+            </div>
+            
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">📊 Feature Comparison</h3>
+            <table style="width: 100%; font-size: 13px;">
+                <tr style="background: #34495e; color: white;">
+                    <th style="padding: 8px; text-align: left;">Feature</th>
+                    <th style="padding: 8px;">DAG</th>
+                    <th style="padding: 8px;">Cyclic</th>
+                    <th style="padding: 8px;">MCG</th>
+                </tr>
+                <tr><td style="padding: 8px;">Loops</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td><td style="text-align: center;">✅</td></tr>
+                <tr style="background: #f8f9fa;"><td style="padding: 8px;">Loop Control</td><td style="text-align: center;">-</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+                <tr><td style="padding: 8px;">State Tracking</td><td style="text-align: center;">❌</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+                <tr style="background: #f8f9fa;"><td style="padding: 8px;">Revision Budget</td><td style="text-align: center;">❌</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+                <tr><td style="padding: 8px;">Auto Escalation</td><td style="text-align: center;">❌</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+                <tr style="background: #f8f9fa;"><td style="padding: 8px;">Audit Trail</td><td style="text-align: center;">❌</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+                <tr><td style="padding: 8px;">Resumable</td><td style="text-align: center;">❌</td><td style="text-align: center;">❌</td><td style="text-align: center;">✅</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        class ApprovalGraph {
+            constructor() {
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.current = null;
+                this.ctx = {
+                    data: {},
+                    history: [],
+                    revisionCount: 0,
+                    maxRevisions: 3,
+                    step: 0
+                };
+            }
+            
+            guard(id, fn) { this.guards.set(id, fn); return this; }
+            node(id, fn) { this.nodes.set(id, fn); return this; }
+            edge(from, to, guardId = 'any') {
+                this.edges.push({ from, to, guard: guardId });
+                return this;
+            }
+            
+            async run(start) {
+                this.current = start;
+                while (this.current) {
+                    this.ctx.history.push(this.current);
+                    this.ctx.step++;
+                    await this.nodes.get(this.current)?.(this.ctx);
+                    updateUI();
+                    await sleep(800);
+                    
+                    const nextEdges = this.edges.filter(e => e.from === this.current);
+                    let next = null;
+                    for (const edge of nextEdges) {
+                        if (edge.guard === 'any' || this.guards.get(edge.guard)?.(this.ctx)) {
+                            next = edge.to;
+                            break;
+                        }
+                    }
+                    this.current = next;
+                }
+            }
+        }
+
+        const graph = new ApprovalGraph()
+            .guard('any', () => true)
+            .guard('approved', ctx => ctx.data.status === 'approved')
+            .guard('rejected', ctx => ctx.data.status === 'rejected')
+            .guard('underBudget', ctx => ctx.revisionCount < ctx.maxRevisions)
+            .guard('overBudget', ctx => ctx.revisionCount >= ctx.maxRevisions)
+            
+            .node('submit', async (ctx) => {
+                ctx.data.docName = 'Project Proposal v' + (ctx.revisionCount + 1);
+                ctx.data.status = 'pending';
+                addTimeline('submit', 'Document Submitted', ctx.data.docName);
+            })
+            .node('review', async (ctx) => {
+                addTimeline('review', 'Under Review', 'Reviewer checking document...');
+                await sleep(500);
+                // Simulate review decision
+                const scenario = ctx.data.scenario;
+                if (scenario === 'simple') {
+                    ctx.data.status = 'approved';
+                } else if (scenario === 'oneRevision' && ctx.revisionCount === 0) {
+                    ctx.data.status = 'rejected';
+                    ctx.data.feedback = 'Missing executive summary';
+                } else if (scenario === 'multipleRevisions' && ctx.revisionCount < 2) {
+                    ctx.data.status = 'rejected';
+                    ctx.data.feedback = `Issue #${ctx.revisionCount + 1} found`;
+                } else if (scenario === 'escalation' && ctx.revisionCount < 3) {
+                    ctx.data.status = 'rejected';
+                    ctx.data.feedback = `Critical issue #${ctx.revisionCount + 1}`;
+                } else {
+                    ctx.data.status = 'approved';
+                }
+            })
+            .node('approved', async (ctx) => {
+                addTimeline('approve', 'Approved!', `Document approved after ${ctx.revisionCount} revision(s)`);
+            })
+            .node('rejected', async (ctx) => {
+                addTimeline('reject', 'Rejected', ctx.data.feedback || 'Revisions needed');
+            })
+            .node('revise', async (ctx) => {
+                ctx.revisionCount++;
+                addTimeline('revise', `Revision #${ctx.revisionCount}`, 'Author making changes...');
+                ctx.data.status = 'revised';
+            })
+            .node('escalate', async (ctx) => {
+                addTimeline('escalate', 'Escalated to Senior Review', `Max ${ctx.maxRevisions} revisions reached`);
+            })
+            
+            .edge('submit', 'review')
+            .edge('review', 'approved', 'approved')
+            .edge('review', 'rejected', 'rejected')
+            .edge('rejected', 'revise', 'underBudget')
+            .edge('rejected', 'escalate', 'overBudget')
+            .edge('revise', 'review')
+            .edge('escalate', 'approved');
+
+        function addTimeline(type, title, detail) {
+            const timeline = document.getElementById('timeline');
+            const item = document.createElement('div');
+            item.className = `timeline-item ${type}`;
+            item.innerHTML = `
+                <div class="timeline-header">${title}</div>
+                <div class="timeline-detail">${detail}</div>
+                <div class="timeline-time">Step ${graph.ctx.step}</div>
+            `;
+            timeline.appendChild(item);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        function updateUI() {
+            document.getElementById('docName').textContent = graph.ctx.data.docName || '-';
+            document.getElementById('currentStage').textContent = graph.current || '-';
+            document.getElementById('revisionCount').textContent = graph.ctx.revisionCount;
+            document.getElementById('totalSteps').textContent = graph.ctx.step;
+            
+            const status = graph.ctx.data.status || 'pending';
+            const badge = document.getElementById('statusBadge');
+            badge.className = `badge badge-${status}`;
+            badge.textContent = status.toUpperCase();
+            
+            updateMermaid();
+        }
+
+        async function runScenario(type) {
+            document.getElementById('timeline').innerHTML = '';
+            graph.ctx = {
+                data: { scenario: type },
+                history: [],
+                revisionCount: 0,
+                maxRevisions: 3,
+                step: 0
+            };
+            
+            if (type === 'escalation') graph.ctx.maxRevisions = 3;
+            
+            await graph.run('submit');
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        window.toggleDev = function() {
+            document.getElementById('devPanel').classList.toggle('active');
+            updateMermaid();
+        };
+
+        function updateMermaid() {
+            let m = `flowchart TD
+  START((Start)) --> submit
+  submit[Submit Document]
+  review{Review}
+  approved([Approved])
+  rejected[Rejected]
+  revise[Revise Document]
+  escalate([Escalate to Senior])
+  
+  submit --> review
+  review -->|"approved"| approved
+  review -->|"rejected"| rejected
+  rejected -->|"underBudget<br/>(revisions < 3)"| revise
+  rejected -->|"overBudget<br/>(revisions >= 3)"| escalate
+  revise -->|"Loop back"| review
+  escalate --> approved
+  
+  style ${graph.current || 'submit'} fill:#ffeb3b,stroke:#f57c00,stroke-width:3px`;
+            
+            const el = document.getElementById('mermaidGraph');
+            el.textContent = m;
+            el.removeAttribute('data-processed');
+            window.mermaid.init(undefined, el);
+        }
+
+        window.mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        updateUI();
+    </script>
+</body>
+</html>

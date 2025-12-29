@@ -1,0 +1,43 @@
+{
+  "name": "@quarry-systems/drift-core",
+  "version": "0.3.0-alpha.1",
+  "description": "A managed cyclic graph library for building complex workflows with cycles, conditional logic, and multiple endpoints",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "keywords": [
+    "graph",
+    "cyclic-graph",
+    "workflow",
+    "state-machine",
+    "directed-graph",
+    "graph-algorithms"
+  ],
+  "author": "Brett Nye",
+  "license": "SEE LICENSE IN LICENSE-AGPL AND LICENSE-COMMERCIAL.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuarrySystems/drift",
+    "directory": "drift-core"
+  },
+  "bugs": {
+    "url": "https://github.com/QuarrySystems/drift/issues"
+  },
+  "homepage": "https://github.com/QuarrySystems/drift#readme",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typedoc": "^0.28.15",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quality Control Assessment</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .dev-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-weight: 600;
+        }
+        .dev-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 600px;
+            max-height: 85vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 999;
+        }
+        .dev-panel.active { display: flex; }
+        .dev-tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .dev-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            background: #f5f5f5;
+            border: none;
+            font-size: 14px;
+        }
+        .dev-tab.active {
+            background: white;
+            border-bottom: 2px solid #667eea;
+            margin-bottom: -2px;
+        }
+        .dev-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+        h1 { color: #333; margin-bottom: 10px; font-size: 28px; text-align: center; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        .status-item {
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .status-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .status-item.complete { border-color: #4caf50; background: #e8f5e9; }
+        .status-item.warning { border-color: #ff9800; background: #fff3e0; }
+        .status-item.error { border-color: #f44336; background: #ffebee; }
+        .status-item.pending { border-color: #9e9e9e; background: #fafafa; }
+        .status-icon { font-size: 32px; margin-bottom: 8px; }
+        .status-label { font-weight: 600; font-size: 13px; color: #333; }
+        .question-container { margin: 30px 0; min-height: 250px; }
+        .question { display: none; }
+        .question.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question h2 { color: #555; font-size: 20px; margin-bottom: 15px; }
+        .question-help {
+            color: #666;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .radio-group { display: flex; flex-direction: column; gap: 12px; }
+        .radio-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .radio-option:hover { border-color: #667eea; background: #f8f9ff; }
+        .radio-option input { margin-right: 12px; cursor: pointer; }
+        .button-group { display: flex; gap: 12px; margin-top: 30px; }
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary { background: #f0f0f0; color: #666; }
+        .btn-secondary:hover:not(:disabled) { background: #e0e0e0; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .alert {
+            padding: 14px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+        .alert.active { display: block; }
+        .alert-error { background: #ffebee; color: #c62828; border-left: 4px solid #f44336; }
+        .alert-warning { background: #fff3e0; color: #e65100; border-left: 4px solid #ff9800; }
+        .alert-info { background: #e3f2fd; color: #1565c0; border-left: 4px solid #2196f3; }
+        .remediation-notice {
+            background: #fff3e0;
+            border: 2px solid #ff9800;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .remediation-notice h3 { color: #e65100; margin-bottom: 10px; }
+        .remediation-list { list-style: none; padding: 0; margin-top: 15px; }
+        .remediation-list li {
+            padding: 8px 0;
+            padding-left: 24px;
+            position: relative;
+        }
+        .remediation-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #ff9800;
+            font-weight: bold;
+        }
+        .completion-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 0;
+        }
+        .completion-screen.active { display: block; animation: fadeIn 0.5s ease; }
+        .completion-icon {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 56px;
+        }
+        .completion-icon.success { background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%); color: white; }
+        .completion-icon.warning { background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%); color: white; }
+        .completion-icon.error { background: linear-gradient(135deg, #f44336 0%, #ef5350 100%); color: white; }
+        .completion-screen h2 { color: #333; font-size: 32px; margin-bottom: 15px; }
+        .completion-message { font-size: 16px; color: #666; margin-bottom: 25px; }
+        .summary {
+            text-align: left;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+        .summary h3 { color: #555; margin-bottom: 15px; }
+        .summary-item {
+            padding: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .summary-item:last-child { border-bottom: none; }
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-success { background: #4caf50; color: white; }
+        .badge-warning { background: #ff9800; color: white; }
+        .badge-error { background: #f44336; color: white; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDevPanel()">🔧 Dev Mode</div>
+
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-tabs">
+            <button class="dev-tab active" onclick="switchTab('graph')">Graph</button>
+            <button class="dev-tab" onclick="switchTab('data')">Data</button>
+            <button class="dev-tab" onclick="switchTab('history')">History</button>
+        </div>
+        <div class="dev-content">
+            <div id="graphTab" class="tab-content active">
+                <pre class="mermaid" id="mermaidGraph"></pre>
+            </div>
+            <div id="dataTab" class="tab-content">
+                <pre id="dataView" style="font-size: 12px;"></pre>
+            </div>
+            <div id="historyTab" class="tab-content">
+                <pre id="historyView" style="font-size: 12px;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>Quality Control Assessment</h1>
+        <p class="subtitle">Complete all sections - Green=Good, Yellow=Warning, Red=Error</p>
+
+        <div class="status-grid" id="statusGrid"></div>
+        <div id="alertContainer"></div>
+        <div class="question-container" id="questionContainer"></div>
+        <div class="button-group" id="buttonGroup">
+            <button class="btn-secondary" id="prevBtn" onclick="handlePrevious()">Previous</button>
+            <button class="btn-primary" id="nextBtn" onclick="handleNext()">Next</button>
+        </div>
+        <div class="completion-screen" id="completionScreen"></div>
+    </div>
+
+    <script type="module">
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        class GraphBuilder {
+            constructor(id) {
+                this.id = id;
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.currentNode = null;
+                this.startNode = null;
+                this.ctx = { data: {}, history: [], remediationRounds: 0 };
+            }
+            guard(id, fn) { this.guards.set(id, fn); return this; }
+            node(id, config) { this.nodes.set(id, { id, ...config }); return this; }
+            edge(from, to, guardId, priority = 0) {
+                this.edges.push({ from, to, guard: guardId, priority });
+                return this;
+            }
+            branch(from, config) {
+                const guardId = typeof config.when === 'string' ? config.when : `g:${from}->${config.then}`;
+                if (typeof config.when !== 'string') this.guards.set(guardId, config.when);
+                this.edges.push({ from, to: config.then, guard: guardId, priority: config.priority || 0 });
+                return this;
+            }
+            sequence(ids, guardId = 'any', priority = 0) {
+                for (let i = 0; i < ids.length - 1; i++) this.edge(ids[i], ids[i + 1], guardId, priority);
+                return this;
+            }
+            start(nodeId) { this.startNode = nodeId; this.currentNode = nodeId; return this; }
+            getNextNode() {
+                const validEdges = this.edges
+                    .filter(e => e.from === this.currentNode)
+                    .filter(e => !e.guard || this.guards.get(e.guard)?.(this.ctx))
+                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+                return validEdges[0]?.to || null;
+            }
+            moveToNode(nodeId) {
+                if (this.currentNode) this.ctx.history.push(this.currentNode);
+                this.currentNode = nodeId;
+            }
+            moveToPrevious() {
+                const prev = this.ctx.history.pop();
+                if (prev) { this.currentNode = prev; return true; }
+                return false;
+            }
+            getCurrentNode() { return this.nodes.get(this.currentNode); }
+            setData(key, value) { this.ctx.data[key] = value; }
+            getData(key) { return this.ctx.data[key]; }
+            getStatus(section) {
+                const data = this.ctx.data[section];
+                if (!data) return 'pending';
+                if (data.error) return 'error';
+                if (data.warning) return 'warning';
+                if (data.complete) return 'complete';
+                return 'pending';
+            }
+            toMermaid() {
+                const escape = (str) => str.replace(/[^a-zA-Z0-9]/g, '_');
+                let m = 'flowchart TD\n  START((Start)) --> ' + escape(this.startNode) + '\n';
+                for (const [id, node] of this.nodes) {
+                    const label = (node.label || id).replace(/"/g, "'");
+                    const safeId = escape(id);
+                    m += `  ${safeId}${node.isEndpoint ? '(["' + label + '"])' : '["' + label + '"]'}\n`;
+                }
+                for (const edge of this.edges) {
+                    const guardLabel = edge.guard && edge.guard !== 'any' ? edge.guard.replace(/^g:/, '').replace(/[^a-zA-Z0-9]/g, ' ') : '';
+                    const guard = guardLabel ? `|"${guardLabel}"|` : '';
+                    m += `  ${escape(edge.from)} -->${guard} ${escape(edge.to)}\n`;
+                }
+                if (this.currentNode) m += `  style ${escape(this.currentNode)} fill:#ffeb3b,stroke:#f57c00,stroke-width:3px\n`;
+                return m;
+            }
+        }
+
+        const sections = [
+            { id: 'documentation', label: 'Docs', icon: '📄' },
+            { id: 'testing', label: 'Tests', icon: '🧪' },
+            { id: 'codeReview', label: 'Code', icon: '👀' },
+            { id: 'security', label: 'Security', icon: '🔒' },
+            { id: 'performance', label: 'Perf', icon: '⚡' }
+        ];
+
+        const graph = new GraphBuilder('qc')
+            .guard('any', () => true)
+            .guard('allComplete', ctx => sections.every(s => ctx.data[s.id]?.complete))
+            .guard('hasErrors', ctx => sections.some(s => ctx.data[s.id]?.error))
+            .guard('hasWarnings', ctx => sections.some(s => ctx.data[s.id]?.warning && !ctx.data[s.id]?.error))
+            .guard('underBudget', ctx => (ctx.remediationRounds || 0) < 3)
+            .guard('overBudget', ctx => (ctx.remediationRounds || 0) >= 3)
+            .guard('docError', ctx => ctx.data.documentation?.error)
+            .guard('testError', ctx => ctx.data.testing?.error)
+            .guard('codeError', ctx => ctx.data.codeReview?.error)
+            .guard('secError', ctx => ctx.data.security?.error)
+            .guard('perfError', ctx => ctx.data.performance?.error)
+            .node('start', { label: 'Start', type: 'info', message: 'Quality Control Assessment' })
+            .node('documentation', {
+                label: 'Documentation',
+                question: 'Documentation status?',
+                type: 'radio',
+                dataKey: 'documentation',
+                options: [
+                    { value: 'complete', label: '✓ Complete', status: 'complete' },
+                    { value: 'minor', label: '⚠ Minor Issues', status: 'warning' },
+                    { value: 'major', label: '✗ Major Issues', status: 'error' }
+                ],
+                help: 'Review README, API docs, inline comments'
+            })
+            .node('testing', {
+                label: 'Testing',
+                question: 'Testing coverage?',
+                type: 'radio',
+                dataKey: 'testing',
+                options: [
+                    { value: 'complete', label: '✓ >90% Coverage', status: 'complete' },
+                    { value: 'acceptable', label: '⚠ 70-90% Coverage', status: 'warning' },
+                    { value: 'insufficient', label: '✗ <70% Coverage', status: 'error' }
+                ],
+                help: 'Check unit, integration, E2E tests'
+            })
+            .node('codeReview', {
+                label: 'Code Review',
+                question: 'Code review result?',
+                type: 'radio',
+                dataKey: 'codeReview',
+                options: [
+                    { value: 'approved', label: '✓ Approved', status: 'complete' },
+                    { value: 'suggestions', label: '⚠ Suggestions', status: 'warning' },
+                    { value: 'changes', label: '✗ Changes Required', status: 'error' }
+                ],
+                help: 'Code quality, patterns, best practices'
+            })
+            .node('security', {
+                label: 'Security',
+                question: 'Security assessment?',
+                type: 'radio',
+                dataKey: 'security',
+                options: [
+                    { value: 'passed', label: '✓ Passed', status: 'complete' },
+                    { value: 'low', label: '⚠ Low Risk', status: 'warning' },
+                    { value: 'high', label: '✗ High Risk', status: 'error' }
+                ],
+                help: 'SQL injection, XSS, authentication'
+            })
+            .node('performance', {
+                label: 'Performance',
+                question: 'Performance benchmarks?',
+                type: 'radio',
+                dataKey: 'performance',
+                options: [
+                    { value: 'optimal', label: '✓ Optimal', status: 'complete' },
+                    { value: 'acceptable', label: '⚠ Acceptable', status: 'warning' },
+                    { value: 'poor', label: '✗ Poor', status: 'error' }
+                ],
+                help: 'Load times, memory, scalability'
+            })
+            .node('review', { label: 'Review', type: 'review', message: 'Analyzing results...' })
+            .node('remediation', { label: 'Remediation', type: 'remediation', message: 'Issues detected' })
+            .node('approved', { label: 'Approved', isEndpoint: true, type: 'success', message: 'Ready for deployment!' })
+            .node('approvedWithWarnings', { label: 'Approved (Warnings)', isEndpoint: true, type: 'warning', message: 'Approved with warnings' })
+            .node('rejected', { label: 'Rejected', isEndpoint: true, type: 'error', message: 'Critical issues found' })
+            .node('maxRemediation', { label: 'Max Attempts', isEndpoint: true, type: 'error', message: 'Escalating to senior review' })
+            .start('start')
+            .sequence(['start', 'documentation', 'testing', 'codeReview', 'security', 'performance', 'review'], 'any', 10)
+            .branch('review', { when: 'hasErrors', then: 'remediation', priority: 100 })
+            .branch('review', { when: 'hasWarnings', then: 'approvedWithWarnings', priority: 50 })
+            .edge('review', 'approved', 'allComplete', 40)
+            .branch('remediation', { when: 'overBudget', then: 'maxRemediation', priority: 100 })
+            .branch('remediation', { when: 'docError', then: 'documentation', priority: 50 })
+            .branch('remediation', { when: 'testError', then: 'testing', priority: 50 })
+            .branch('remediation', { when: 'codeError', then: 'codeReview', priority: 50 })
+            .branch('remediation', { when: 'secError', then: 'security', priority: 50 })
+            .branch('remediation', { when: 'perfError', then: 'performance', priority: 50 });
+
+        function updateStatusGrid() {
+            document.getElementById('statusGrid').innerHTML = sections.map(s => {
+                const status = graph.getStatus(s.id);
+                return `<div class="status-item ${status}">
+                    <div class="status-icon">${s.icon}</div>
+                    <div class="status-label">${s.label}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderQuestion() {
+            const node = graph.getCurrentNode();
+            if (!node) return;
+            const container = document.getElementById('questionContainer');
+            
+            if (node.type === 'info' || node.type === 'review') {
+                container.innerHTML = `<div class="question active">
+                    <h2>${node.label}</h2>
+                    <div class="alert alert-info active">${node.message}</div>
+                </div>`;
+            } else if (node.type === 'remediation') {
+                const errors = sections.filter(s => graph.getData(s.id)?.error);
+                graph.ctx.remediationRounds++;
+                container.innerHTML = `<div class="question active">
+                    <h2>${node.label}</h2>
+                    <div class="remediation-notice">
+                        <h3>⚠ Remediation Required (Attempt ${graph.ctx.remediationRounds}/3)</h3>
+                        <p>Please address the following issues:</p>
+                        <ul class="remediation-list">
+                            ${errors.map(s => `<li>${s.label}: Critical issues detected</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>`;
+            } else if (node.isEndpoint) {
+                showCompletion(node);
+                return;
+            } else {
+                const { question, dataKey, options, help } = node;
+                const current = graph.getData(dataKey);
+                container.innerHTML = `<div class="question active">
+                    <h2>${question}</h2>
+                    ${help ? `<div class="question-help">${help}</div>` : ''}
+                    <div class="radio-group">
+                        ${options.map(opt => `
+                            <label class="radio-option">
+                                <input type="radio" name="${dataKey}" value="${opt.value}" 
+                                    ${current?.value === opt.value ? 'checked' : ''}>
+                                <span>${opt.label}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>`;
+            }
+            updateStatusGrid();
+            updateButtons();
+            updateDevPanel();
+        }
+
+        function updateButtons() {
+            document.getElementById('prevBtn').disabled = graph.ctx.history.length === 0;
+            const node = graph.getCurrentNode();
+            document.getElementById('nextBtn').style.display = node?.isEndpoint ? 'none' : 'block';
+        }
+
+        function showCompletion(node) {
+            document.getElementById('questionContainer').style.display = 'none';
+            document.getElementById('buttonGroup').style.display = 'none';
+            const iconClass = node.type === 'success' ? 'success' : node.type === 'warning' ? 'warning' : 'error';
+            const icon = node.type === 'success' ? '✓' : node.type === 'warning' ? '⚠' : '✗';
+            document.getElementById('completionScreen').innerHTML = `
+                <div class="completion-icon ${iconClass}">${icon}</div>
+                <h2>${node.label}</h2>
+                <div class="completion-message">${node.message}</div>
+                <div class="summary">
+                    <h3>Assessment Summary</h3>
+                    ${sections.map(s => {
+                        const data = graph.getData(s.id);
+                        const status = graph.getStatus(s.id);
+                        const badge = status === 'complete' ? 'success' : status === 'warning' ? 'warning' : 'error';
+                        return `<div class="summary-item">
+                            <span>${s.icon} ${s.label}</span>
+                            <span class="badge badge-${badge}">${status.toUpperCase()}</span>
+                        </div>`;
+                    }).join('')}
+                    <div class="summary-item">
+                        <span>Remediation Rounds</span>
+                        <span>${graph.ctx.remediationRounds}</span>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="resetForm()" style="margin-top: 20px;">Start Over</button>
+            `;
+            document.getElementById('completionScreen').classList.add('active');
+        }
+
+        window.handleNext = function() {
+            const node = graph.getCurrentNode();
+            if (node.type === 'info' || node.type === 'review' || node.type === 'remediation') {
+                const next = graph.getNextNode();
+                if (next) { graph.moveToNode(next); renderQuestion(); }
+                return;
+            }
+            const selected = document.querySelector(`input[name="${node.dataKey}"]:checked`);
+            if (!selected) {
+                showAlert('Please select an option', 'error');
+                return;
+            }
+            const option = node.options.find(o => o.value === selected.value);
+            graph.setData(node.dataKey, {
+                value: selected.value,
+                complete: option.status === 'complete',
+                warning: option.status === 'warning',
+                error: option.status === 'error'
+            });
+            const next = graph.getNextNode();
+            if (next) { graph.moveToNode(next); renderQuestion(); }
+        };
+
+        window.handlePrevious = function() {
+            if (graph.moveToPrevious()) renderQuestion();
+        };
+
+        window.resetForm = function() {
+            graph.ctx = { data: {}, history: [], remediationRounds: 0 };
+            graph.currentNode = graph.startNode;
+            document.getElementById('questionContainer').style.display = 'block';
+            document.getElementById('buttonGroup').style.display = 'flex';
+            document.getElementById('completionScreen').classList.remove('active');
+            renderQuestion();
+        };
+
+        function showAlert(msg, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} active`;
+            alert.textContent = msg;
+            document.getElementById('alertContainer').appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        window.toggleDevPanel = function() {
+            document.getElementById('devPanel').classList.toggle('active');
+            updateDevPanel();
+        };
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.dev-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').classList.add('active');
+            if (tab === 'graph') updateMermaid();
+        };
+
+        function updateDevPanel() {
+            document.getElementById('dataView').textContent = JSON.stringify(graph.ctx.data, null, 2);
+            document.getElementById('historyView').textContent = 
+                `Current: ${graph.currentNode}\nHistory: ${graph.ctx.history.join(' → ')}\nRemediation Rounds: ${graph.ctx.remediationRounds}`;
+            if (document.getElementById('graphTab').classList.contains('active')) updateMermaid();
+        }
+
+        function updateMermaid() {
+            const el = document.getElementById('mermaidGraph');
+            el.textContent = graph.toMermaid();
+            el.removeAttribute('data-processed');
+            mermaid.init(undefined, el);
+        }
+
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        renderQuestion();
+    </script>
+</body>
+</html>

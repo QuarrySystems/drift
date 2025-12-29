@@ -1,0 +1,40 @@
+{
+  "name": "drift-store-sqlite",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/drift/drift-plugins/mcg-store-sqlite/src",
+  "projectType": "library",
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  },
+  "tags": ["drift", "plugin"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/drift/drift-plugins/mcg-store-sqlite",
+        "main": "libs/drift/drift-plugins/mcg-store-sqlite/src/index.ts",
+        "tsConfig": "libs/drift/drift-plugins/mcg-store-sqlite/tsconfig.lib.json",
+        "assets": ["libs/drift/drift-plugins/mcg-store-sqlite/*.md"]
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "configFile": "libs/drift/drift-plugins/mcg-store-sqlite/vitest.config.ts",
+        "passWithNoTests": true,
+        "reportsDirectory": "../../../../../../coverage/libs/drift/drift-plugins/mcg-store-sqlite"
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    }
+  }
+}

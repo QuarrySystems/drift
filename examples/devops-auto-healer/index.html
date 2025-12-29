@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Auto-Healer - MCG Self-Healing Infrastructure</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script defer src="healer-graph.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDev()">🔧 View Healing Flow</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-content">
+            <h2>Auto-Healing MCG Flow</h2>
+            <pre class="mermaid" id="mermaidGraph"></pre>
+            <div class="why-box">
+                <h3>🎯 Why MCG for DevOps:</h3>
+                <ul>
+                    <li><strong>Multi-Path Remediation:</strong> Different fixes for different issues</li>
+                    <li><strong>Bounded Retries:</strong> Max 3 auto-fix attempts</li>
+                    <li><strong>Escalation:</strong> Auto-creates incident when fixes fail</li>
+                    <li><strong>Learning:</strong> Tracks which fixes work</li>
+                    <li><strong>Full Timeline:</strong> Complete incident history</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Left Panel: Controls -->
+        <div class="panel">
+            <h2>🎛️ Service Controls</h2>
+            
+            <div class="service-status">
+                <div class="status-indicator healthy" id="serviceStatus">
+                    <span class="status-icon">✅</span>
+                    <span class="status-text">Healthy</span>
+                </div>
+            </div>
+            
+            <h3>Simulate Issues</h3>
+            <button class="btn-issue memory" onclick="simulateIssue('memory')">💾 Memory Leak</button>
+            <button class="btn-issue cpu" onclick="simulateIssue('cpu')">⚡ High CPU</button>
+            <button class="btn-issue crash" onclick="simulateIssue('crash')">💥 Service Crash</button>
+            <button class="btn-issue network" onclick="simulateIssue('network')">🌐 Network Issue</button>
+            <button class="btn-issue disk" onclick="simulateIssue('disk')">💿 Disk Full</button>
+            
+            <button class="btn-primary" onclick="resetSystem()" style="margin-top: 15px;">🔄 Reset System</button>
+            
+            <div class="info-box">
+                <h3>🎯 MCG Healing Features:</h3>
+                <ul>
+                    <li><strong>Auto-Diagnosis:</strong> Identifies issue type</li>
+                    <li><strong>Multi-Strategy:</strong> Different fixes per issue</li>
+                    <li><strong>Retry Logic:</strong> Max 3 attempts</li>
+                    <li><strong>Escalation:</strong> Creates incident ticket</li>
+                    <li><strong>Learning:</strong> Tracks success rates</li>
+                </ul>
+            </div>
+
+            <div class="comparison-box">
+                <h3>❌ Why DAG/Cyclic Can't Work:</h3>
+                <div class="comparison-item dag">
+                    <strong>DAG:</strong> Can't retry different fixes
+                </div>
+                <div class="comparison-item cyclic">
+                    <strong>Cyclic:</strong> Would retry forever without escalation
+                </div>
+                <div class="comparison-item mcg">
+                    <strong>MCG:</strong> Multi-path fixes + bounded retries ✅
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel: Main Display -->
+        <div class="panel">
+            <h1>Infrastructure Auto-Healer</h1>
+            <p class="subtitle">MCG-powered self-healing with intelligent remediation</p>
+            
+            <div class="metric-grid">
+                <div class="metric-box uptime">
+                    <div class="metric-label">Uptime</div>
+                    <div class="metric-value" id="uptime">100%</div>
+                </div>
+                <div class="metric-box incidents">
+                    <div class="metric-label">Incidents</div>
+                    <div class="metric-value" id="incidents">0</div>
+                </div>
+                <div class="metric-box fixes">
+                    <div class="metric-label">Auto-Fixes</div>
+                    <div class="metric-value" id="autoFixes">0</div>
+                </div>
+                <div class="metric-box escalations">
+                    <div class="metric-label">Escalations</div>
+                    <div class="metric-value" id="escalations">0</div>
+                </div>
+            </div>
+            
+            <h3>Service Health Metrics</h3>
+            <div class="health-metrics">
+                <div class="health-item">
+                    <span class="health-label">CPU Usage:</span>
+                    <div class="health-bar">
+                        <div class="health-fill cpu-fill" id="cpuBar" style="width: 25%"></div>
+                    </div>
+                    <span class="health-value" id="cpuValue">25%</span>
+                </div>
+                <div class="health-item">
+                    <span class="health-label">Memory Usage:</span>
+                    <div class="health-bar">
+                        <div class="health-fill memory-fill" id="memoryBar" style="width: 40%"></div>
+                    </div>
+                    <span class="health-value" id="memoryValue">40%</span>
+                </div>
+                <div class="health-item">
+                    <span class="health-label">Disk Usage:</span>
+                    <div class="health-bar">
+                        <div class="health-fill disk-fill" id="diskBar" style="width: 60%"></div>
+                    </div>
+                    <span class="health-value" id="diskValue">60%</span>
+                </div>
+                <div class="health-item">
+                    <span class="health-label">Response Time:</span>
+                    <div class="health-bar">
+                        <div class="health-fill response-fill" id="responseBar" style="width: 15%"></div>
+                    </div>
+                    <span class="health-value" id="responseValue">150ms</span>
+                </div>
+            </div>
+            
+            <h3>Fix Attempt History</h3>
+            <div class="fix-history" id="fixHistory">
+                <div class="fix-item">
+                    <div class="fix-type">System Initialized</div>
+                    <div class="fix-desc">Auto-healing system online</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Incident Log -->
+        <div class="panel">
+            <h2>📋 Incident Timeline</h2>
+            <p class="subtitle">Real-time healing progress</p>
+            <div class="incident-log" id="incidentLog"></div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Engine - MCG Calculation Example</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 20px;
+        }
+        .panel {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        h1 { color: #00d4ff; margin-bottom: 10px; font-size: 24px; }
+        h2 { color: #00d4ff; margin-bottom: 15px; font-size: 18px; }
+        .subtitle { color: #aaa; margin-bottom: 20px; font-size: 14px; }
+        
+        /* Canvas */
+        #canvas {
+            background: #0f1419;
+            border-radius: 8px;
+            border: 2px solid #00d4ff;
+            display: block;
+            width: 100%;
+            height: 600px;
+        }
+        
+        /* Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+        .control-group label {
+            display: block;
+            color: #aaa;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        input[type="number"], input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            background: #0f1419;
+            border: 1px solid #00d4ff;
+            border-radius: 6px;
+            color: #eee;
+            font-size: 14px;
+        }
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+        }
+        .value-display {
+            color: #00d4ff;
+            font-weight: 600;
+            float: right;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+        .btn-primary:hover { background: #00b8e6; transform: translateY(-2px); }
+        .btn-secondary {
+            background: #e94560;
+            color: white;
+        }
+        .btn-secondary:hover { background: #d63651; }
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+        .btn-success:hover { background: #27ae60; }
+        
+        /* Stats */
+        .stats {
+            background: #0f1419;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        .stat-item:last-child { border-bottom: none; }
+        .stat-label { color: #aaa; }
+        .stat-value { color: #00d4ff; font-weight: 600; }
+        
+        /* Event Log */
+        .event-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .event-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .event-init { background: #1a2332; border-color: #3498db; }
+        .event-force { background: #1a2e1a; border-color: #2ecc71; }
+        .event-collision { background: #2e1a1a; border-color: #e74c3c; }
+        .event-update { background: #2e2a1a; border-color: #f39c12; }
+        .event-complete { background: #1a2e2e; border-color: #1abc9c; }
+        .event-header {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #00d4ff;
+        }
+        .event-detail {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+        
+        /* Scenario buttons */
+        .scenario-btn {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #0f1419;
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .scenario-btn:hover {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+        
+        /* Dev Mode */
+        .dev-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #00d4ff;
+            color: #1a1a2e;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,212,255,0.3);
+            z-index: 2000;
+            font-weight: 600;
+        }
+        .dev-toggle:hover { background: #00b8e6; }
+        .dev-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 600px;
+            max-height: 80vh;
+            background: #16213e;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1999;
+        }
+        .dev-panel.active { display: flex; }
+        .dev-tabs {
+            display: flex;
+            border-bottom: 2px solid #0f1419;
+        }
+        .dev-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            background: #0f1419;
+            border: none;
+            font-size: 14px;
+            color: #aaa;
+        }
+        .dev-tab.active {
+            background: #16213e;
+            color: #00d4ff;
+            border-bottom: 2px solid #00d4ff;
+            margin-bottom: -2px;
+        }
+        .dev-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        .mermaid { background: #0f1419; padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDevPanel()">🔧 Dev Mode</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-tabs">
+            <button class="dev-tab active" onclick="switchDevTab('graph')">Graph</button>
+            <button class="dev-tab" onclick="switchDevTab('flow')">Flow</button>
+        </div>
+        <div class="dev-content">
+            <div id="graphTab" style="display:block;">
+                <pre class="mermaid" id="mermaidGraph"></pre>
+            </div>
+            <div id="flowTab" style="display:none;">
+                <pre id="flowView" style="font-size: 12px; color: #aaa;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <!-- Left Panel: Controls -->
+        <div class="panel">
+            <h2>⚙️ Physics Controls</h2>
+            
+            <div class="control-group">
+                <label>Mass (kg) <span class="value-display" id="massValue">1.0</span></label>
+                <input type="range" id="mass" min="0.1" max="10" step="0.1" value="1.0" oninput="updateValue('mass')">
+            </div>
+            
+            <div class="control-group">
+                <label>Initial Velocity X (m/s) <span class="value-display" id="velocityXValue">5.0</span></label>
+                <input type="range" id="velocityX" min="-20" max="20" step="0.5" value="5.0" oninput="updateValue('velocityX')">
+            </div>
+            
+            <div class="control-group">
+                <label>Initial Velocity Y (m/s) <span class="value-display" id="velocityYValue">0.0</span></label>
+                <input type="range" id="velocityY" min="-20" max="20" step="0.5" value="0.0" oninput="updateValue('velocityY')">
+            </div>
+            
+            <div class="control-group">
+                <label>Gravity (m/s²) <span class="value-display" id="gravityValue">9.8</span></label>
+                <input type="range" id="gravity" min="0" max="20" step="0.1" value="9.8" oninput="updateValue('gravity')">
+            </div>
+            
+            <div class="control-group">
+                <label>Elasticity <span class="value-display" id="elasticityValue">0.8</span></label>
+                <input type="range" id="elasticity" min="0" max="1" step="0.05" value="0.8" oninput="updateValue('elasticity')">
+            </div>
+            
+            <div class="control-group">
+                <label>Friction <span class="value-display" id="frictionValue">0.1</span></label>
+                <input type="range" id="friction" min="0" max="1" step="0.05" value="0.1" oninput="updateValue('friction')">
+            </div>
+            
+            <button class="btn-primary" onclick="startSimulation()">▶️ Start Simulation</button>
+            <button class="btn-secondary" onclick="stopSimulation()">⏸️ Stop</button>
+            <button class="btn-success" onclick="resetSimulation()">🔄 Reset</button>
+            
+            <h2 style="margin-top: 20px;">📋 Scenarios</h2>
+            <button class="scenario-btn" onclick="loadScenario('bounce')">🏀 Bouncing Ball</button>
+            <button class="scenario-btn" onclick="loadScenario('projectile')">🎯 Projectile</button>
+            <button class="scenario-btn" onclick="loadScenario('orbit')">🌍 Orbital Motion</button>
+            <button class="scenario-btn" onclick="loadScenario('pendulum')">⏰ Pendulum</button>
+        </div>
+
+        <!-- Center Panel: Canvas -->
+        <div class="panel">
+            <h1>Physics Engine Simulation</h1>
+            <p class="subtitle">MCG-powered calculation engine with iterative updates</p>
+            <canvas id="canvas" width="600" height="600"></canvas>
+            
+            <div class="stats" style="margin-top: 15px;">
+                <div class="stat-item">
+                    <span class="stat-label">Current Node:</span>
+                    <span class="stat-value" id="currentNode">-</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Iteration:</span>
+                    <span class="stat-value" id="iteration">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Position:</span>
+                    <span class="stat-value" id="position">-</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Velocity:</span>
+                    <span class="stat-value" id="velocity">-</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Energy:</span>
+                    <span class="stat-value" id="energy">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Event Log -->
+        <div class="panel">
+            <h2>📊 Calculation Log</h2>
+            <button class="btn-secondary" onclick="clearLog()" style="margin-bottom: 15px;">Clear Log</button>
+            <div class="event-log" id="eventLog"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        // Physics Calculation Graph
+        class PhysicsGraph {
+            constructor() {
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.currentNode = null;
+                this.ctx = {
+                    data: {},
+                    iteration: 0,
+                    maxIterations: 1000,
+                    dt: 0.016, // 60 FPS
+                    running: false
+                };
+                this.eventHandlers = [];
+            }
+
+            onEvent(handler) {
+                this.eventHandlers.push(handler);
+                return this;
+            }
+
+            emit(type, data) {
+                const event = { type, timestamp: Date.now(), ...data };
+                this.eventHandlers.forEach(h => h(event, this.ctx));
+            }
+
+            guard(id, fn) { this.guards.set(id, fn); return this; }
+            node(id, config) { this.nodes.set(id, { id, ...config }); return this; }
+            edge(from, to, guardId, priority = 0) {
+                this.edges.push({ from, to, guard: guardId, priority });
+                return this;
+            }
+
+            start(nodeId) {
+                this.currentNode = nodeId;
+                this.emit('GraphStart', { startNode: nodeId });
+                return this;
+            }
+
+            async executeNode() {
+                const node = this.nodes.get(this.currentNode);
+                if (!node) return null;
+
+                this.emit('NodeEnter', { nodeId: this.currentNode, iteration: this.ctx.iteration });
+
+                if (node.calculate) {
+                    await node.calculate(this.ctx);
+                }
+
+                const nextNode = this.getNextNode();
+                this.currentNode = nextNode;
+                return nextNode;
+            }
+
+            getNextNode() {
+                const validEdges = this.edges
+                    .filter(e => e.from === this.currentNode)
+                    .filter(e => {
+                        if (!e.guard || e.guard === 'any') return true;
+                        return this.guards.get(e.guard)?.(this.ctx) || false;
+                    })
+                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+                return validEdges[0]?.to || null;
+            }
+        }
+
+        // Build physics calculation graph
+        const graph = new PhysicsGraph()
+            .guard('any', () => true)
+            .guard('notMaxIterations', ctx => ctx.iteration < ctx.maxIterations)
+            .guard('hasCollision', ctx => ctx.data.collision)
+            .guard('isMoving', ctx => {
+                const vx = ctx.data.velocity?.x || 0;
+                const vy = ctx.data.velocity?.y || 0;
+                return Math.abs(vx) > 0.01 || Math.abs(vy) > 0.01;
+            })
+            .guard('shouldContinue', ctx => ctx.running && ctx.iteration < ctx.maxIterations)
+
+            .node('initialize', {
+                label: 'Initialize',
+                calculate: async (ctx) => {
+                    ctx.data.position = { x: 50, y: 50 };
+                    ctx.data.velocity = { 
+                        x: parseFloat(document.getElementById('velocityX').value),
+                        y: parseFloat(document.getElementById('velocityY').value)
+                    };
+                    ctx.data.acceleration = { x: 0, y: 0 };
+                    ctx.data.mass = parseFloat(document.getElementById('mass').value);
+                    ctx.data.forces = [];
+                    ctx.iteration = 0;
+                    graph.emit('Initialize', { 
+                        position: ctx.data.position,
+                        velocity: ctx.data.velocity,
+                        mass: ctx.data.mass
+                    });
+                }
+            })
+
+            .node('applyForces', {
+                label: 'Apply Forces',
+                calculate: async (ctx) => {
+                    // Gravity
+                    const gravity = parseFloat(document.getElementById('gravity').value);
+                    ctx.data.forces = [
+                        { name: 'gravity', x: 0, y: gravity * ctx.data.mass }
+                    ];
+
+                    // Friction (when on ground)
+                    if (ctx.data.position.y >= 550) {
+                        const friction = parseFloat(document.getElementById('friction').value);
+                        const frictionForce = -friction * ctx.data.velocity.x * ctx.data.mass;
+                        ctx.data.forces.push({ name: 'friction', x: frictionForce, y: 0 });
+                    }
+
+                    graph.emit('ForcesApplied', { 
+                        forces: ctx.data.forces,
+                        totalForce: ctx.data.forces.reduce((sum, f) => ({
+                            x: sum.x + f.x,
+                            y: sum.y + f.y
+                        }), { x: 0, y: 0 })
+                    });
+                }
+            })
+
+            .node('calculateAcceleration', {
+                label: 'Calculate Acceleration',
+                calculate: async (ctx) => {
+                    // F = ma, so a = F/m
+                    const totalForce = ctx.data.forces.reduce((sum, f) => ({
+                        x: sum.x + f.x,
+                        y: sum.y + f.y
+                    }), { x: 0, y: 0 });
+
+                    ctx.data.acceleration = {
+                        x: totalForce.x / ctx.data.mass,
+                        y: totalForce.y / ctx.data.mass
+                    };
+
+                    graph.emit('AccelerationCalculated', { 
+                        acceleration: ctx.data.acceleration 
+                    });
+                }
+            })
+
+            .node('updateVelocity', {
+                label: 'Update Velocity',
+                calculate: async (ctx) => {
+                    // v = v0 + a*dt
+                    ctx.data.velocity.x += ctx.data.acceleration.x * ctx.dt;
+                    ctx.data.velocity.y += ctx.data.acceleration.y * ctx.dt;
+
+                    graph.emit('VelocityUpdated', { 
+                        velocity: ctx.data.velocity,
+                        speed: Math.sqrt(ctx.data.velocity.x**2 + ctx.data.velocity.y**2)
+                    });
+                }
+            })
+
+            .node('updatePosition', {
+                label: 'Update Position',
+                calculate: async (ctx) => {
+                    // x = x0 + v*dt
+                    ctx.data.position.x += ctx.data.velocity.x * ctx.dt;
+                    ctx.data.position.y += ctx.data.velocity.y * ctx.dt;
+
+                    graph.emit('PositionUpdated', { 
+                        position: ctx.data.position 
+                    });
+                }
+            })
+
+            .node('checkCollisions', {
+                label: 'Check Collisions',
+                calculate: async (ctx) => {
+                    ctx.data.collision = false;
+
+                    // Ground collision
+                    if (ctx.data.position.y >= 550) {
+                        ctx.data.collision = true;
+                        ctx.data.position.y = 550;
+                        
+                        const elasticity = parseFloat(document.getElementById('elasticity').value);
+                        ctx.data.velocity.y = -ctx.data.velocity.y * elasticity;
+                        
+                        // Stop if velocity too low
+                        if (Math.abs(ctx.data.velocity.y) < 0.5) {
+                            ctx.data.velocity.y = 0;
+                        }
+
+                        graph.emit('Collision', { 
+                            type: 'ground',
+                            position: ctx.data.position,
+                            velocityAfter: ctx.data.velocity,
+                            energyLoss: (1 - elasticity) * 100
+                        });
+                    }
+
+                    // Wall collisions
+                    if (ctx.data.position.x <= 10 || ctx.data.position.x >= 590) {
+                        ctx.data.collision = true;
+                        ctx.data.position.x = ctx.data.position.x <= 10 ? 10 : 590;
+                        
+                        const elasticity = parseFloat(document.getElementById('elasticity').value);
+                        ctx.data.velocity.x = -ctx.data.velocity.x * elasticity;
+
+                        graph.emit('Collision', { 
+                            type: 'wall',
+                            position: ctx.data.position,
+                            velocityAfter: ctx.data.velocity
+                        });
+                    }
+                }
+            })
+
+            .node('incrementIteration', {
+                label: 'Increment',
+                calculate: async (ctx) => {
+                    ctx.iteration++;
+                }
+            })
+
+            .node('complete', {
+                label: 'Complete',
+                isEndpoint: true,
+                calculate: async (ctx) => {
+                    ctx.running = false;
+                    graph.emit('SimulationComplete', { 
+                        totalIterations: ctx.iteration,
+                        finalPosition: ctx.data.position,
+                        finalVelocity: ctx.data.velocity
+                    });
+                }
+            })
+
+            // Flow
+            .edge('initialize', 'applyForces', 'any', 10)
+            .edge('applyForces', 'calculateAcceleration', 'any', 10)
+            .edge('calculateAcceleration', 'updateVelocity', 'any', 10)
+            .edge('updateVelocity', 'updatePosition', 'any', 10)
+            .edge('updatePosition', 'checkCollisions', 'any', 10)
+            .edge('checkCollisions', 'incrementIteration', 'any', 10)
+            .edge('incrementIteration', 'applyForces', 'shouldContinue', 10)
+            .edge('incrementIteration', 'complete', 'any', 5)
+
+            .start('initialize');
+
+        // Canvas rendering
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let animationId = null;
+
+        function drawScene() {
+            ctx.fillStyle = '#0f1419';
+            ctx.fillRect(0, 0, 600, 600);
+
+            // Draw ground
+            ctx.fillStyle = '#2ecc71';
+            ctx.fillRect(0, 550, 600, 50);
+
+            // Draw walls
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(0, 0, 10, 600);
+            ctx.fillRect(590, 0, 10, 600);
+
+            // Draw ball
+            if (graph.ctx.data.position) {
+                const pos = graph.ctx.data.position;
+                
+                // Trail
+                ctx.fillStyle = 'rgba(0, 212, 255, 0.1)';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ball
+                ctx.fillStyle = '#00d4ff';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Velocity vector
+                const vel = graph.ctx.data.velocity;
+                if (vel) {
+                    ctx.strokeStyle = '#f39c12';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(pos.x, pos.y);
+                    ctx.lineTo(pos.x + vel.x * 5, pos.y + vel.y * 5);
+                    ctx.stroke();
+                }
+            }
+
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('currentNode').textContent = graph.currentNode || '-';
+            document.getElementById('iteration').textContent = graph.ctx.iteration;
+            
+            const pos = graph.ctx.data.position;
+            if (pos) {
+                document.getElementById('position').textContent = 
+                    `(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`;
+            }
+
+            const vel = graph.ctx.data.velocity;
+            if (vel) {
+                const speed = Math.sqrt(vel.x**2 + vel.y**2);
+                document.getElementById('velocity').textContent = 
+                    `${speed.toFixed(2)} m/s`;
+            }
+
+            if (pos && vel && graph.ctx.data.mass) {
+                const ke = 0.5 * graph.ctx.data.mass * (vel.x**2 + vel.y**2);
+                const pe = graph.ctx.data.mass * parseFloat(document.getElementById('gravity').value) * (600 - pos.y);
+                document.getElementById('energy').textContent = 
+                    `${(ke + pe).toFixed(1)} J`;
+            }
+        }
+
+        // Event logging
+        graph.onEvent((event, ctx) => {
+            addEventToLog(event);
+        });
+
+        function addEventToLog(event) {
+            const log = document.getElementById('eventLog');
+            const item = document.createElement('div');
+            
+            let className = 'event-update';
+            if (event.type === 'Initialize' || event.type === 'GraphStart') className = 'event-init';
+            if (event.type === 'ForcesApplied') className = 'event-force';
+            if (event.type === 'Collision') className = 'event-collision';
+            if (event.type === 'SimulationComplete') className = 'event-complete';
+            
+            item.className = `event-item ${className}`;
+            item.innerHTML = `
+                <div class="event-header">${event.type}</div>
+                <div class="event-detail">${formatEventDetail(event)}</div>
+            `;
+            
+            log.insertBefore(item, log.firstChild);
+            
+            while (log.children.length > 100) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        function formatEventDetail(event) {
+            if (event.type === 'Collision') {
+                return `Type: ${event.type} | Energy Loss: ${event.energyLoss?.toFixed(1)}%`;
+            }
+            if (event.type === 'VelocityUpdated') {
+                return `Speed: ${event.speed?.toFixed(2)} m/s`;
+            }
+            if (event.type === 'PositionUpdated') {
+                return `x: ${event.position?.x.toFixed(1)}, y: ${event.position?.y.toFixed(1)}`;
+            }
+            if (event.type === 'ForcesApplied') {
+                return `Forces: ${event.forces?.length || 0}`;
+            }
+            return `Iteration: ${graph.ctx.iteration}`;
+        }
+
+        // Simulation control
+        async function simulationLoop() {
+            if (!graph.ctx.running) return;
+
+            await graph.executeNode();
+            drawScene();
+
+            if (graph.ctx.running) {
+                animationId = requestAnimationFrame(simulationLoop);
+            }
+        }
+
+        window.startSimulation = async function() {
+            graph.ctx.running = true;
+            graph.currentNode = 'initialize';
+            await graph.executeNode(); // Initialize
+            simulationLoop();
+        };
+
+        window.stopSimulation = function() {
+            graph.ctx.running = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        };
+
+        window.resetSimulation = function() {
+            stopSimulation();
+            graph.ctx.iteration = 0;
+            graph.currentNode = 'initialize';
+            drawScene();
+        };
+
+        window.clearLog = function() {
+            document.getElementById('eventLog').innerHTML = '';
+        };
+
+        window.updateValue = function(id) {
+            const value = document.getElementById(id).value;
+            document.getElementById(id + 'Value').textContent = value;
+        };
+
+        window.loadScenario = function(type) {
+            stopSimulation();
+            
+            switch(type) {
+                case 'bounce':
+                    document.getElementById('velocityX').value = 5;
+                    document.getElementById('velocityY').value = -15;
+                    document.getElementById('gravity').value = 9.8;
+                    document.getElementById('elasticity').value = 0.8;
+                    document.getElementById('friction').value = 0.1;
+                    break;
+                case 'projectile':
+                    document.getElementById('velocityX').value = 15;
+                    document.getElementById('velocityY').value = -20;
+                    document.getElementById('gravity').value = 9.8;
+                    document.getElementById('elasticity').value = 0.3;
+                    document.getElementById('friction').value = 0.05;
+                    break;
+                case 'orbit':
+                    document.getElementById('velocityX').value = 12;
+                    document.getElementById('velocityY').value = 0;
+                    document.getElementById('gravity').value = 2;
+                    document.getElementById('elasticity').value = 1.0;
+                    document.getElementById('friction').value = 0;
+                    break;
+                case 'pendulum':
+                    document.getElementById('velocityX').value = 10;
+                    document.getElementById('velocityY').value = 0;
+                    document.getElementById('gravity').value = 9.8;
+                    document.getElementById('elasticity').value = 0.95;
+                    document.getElementById('friction').value = 0.02;
+                    break;
+            }
+            
+            ['velocityX', 'velocityY', 'gravity', 'elasticity', 'friction'].forEach(updateValue);
+        };
+
+        // Dev Mode Functions
+        window.toggleDevPanel = function() {
+            document.getElementById('devPanel').classList.toggle('active');
+            if (document.getElementById('devPanel').classList.contains('active')) {
+                updateDevPanel();
+            }
+        };
+
+        window.switchDevTab = function(tab) {
+            document.querySelectorAll('.dev-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('graphTab').style.display = tab === 'graph' ? 'block' : 'none';
+            document.getElementById('flowTab').style.display = tab === 'flow' ? 'block' : 'none';
+            if (tab === 'graph') updateMermaid();
+            if (tab === 'flow') updateFlow();
+        };
+
+        function updateDevPanel() {
+            updateMermaid();
+            updateFlow();
+        }
+
+        function updateMermaid() {
+            const nodes = [
+                'initialize', 'applyForces', 'calculateAcceleration',
+                'updateVelocity', 'updatePosition', 'checkCollisions',
+                'incrementIteration', 'complete'
+            ];
+            
+            let mermaid = 'flowchart TD\n';
+            mermaid += '  START((Start)) --> initialize\n';
+            nodes.forEach(node => {
+                const label = node.replace(/([A-Z])/g, ' $1').trim();
+                mermaid += `  ${node}["${label}"]\n`;
+            });
+            mermaid += '  initialize --> applyForces\n';
+            mermaid += '  applyForces --> calculateAcceleration\n';
+            mermaid += '  calculateAcceleration --> updateVelocity\n';
+            mermaid += '  updateVelocity --> updatePosition\n';
+            mermaid += '  updatePosition --> checkCollisions\n';
+            mermaid += '  checkCollisions --> incrementIteration\n';
+            mermaid += '  incrementIteration -->|"shouldContinue"| applyForces\n';
+            mermaid += '  incrementIteration -->|"complete"| complete\n';
+            mermaid += '  complete(["Complete"])\n';
+            
+            if (graph.currentNode) {
+                mermaid += `  style ${graph.currentNode} fill:#ffeb3b,stroke:#f57c00,stroke-width:3px\n`;
+            }
+            
+            const el = document.getElementById('mermaidGraph');
+            el.textContent = mermaid;
+            el.removeAttribute('data-processed');
+            window.mermaid.init(undefined, el);
+        }
+
+        function updateFlow() {
+            const flow = `Physics Calculation Flow:
+            
+1. Initialize
+   - Set initial position, velocity
+   - Load mass and parameters
+   
+2. Apply Forces (Loop)
+   - Gravity: F = m × g
+   - Friction (if on ground)
+   
+3. Calculate Acceleration
+   - a = F / m
+   
+4. Update Velocity
+   - v = v₀ + a×dt
+   
+5. Update Position
+   - x = x₀ + v×dt
+   
+6. Check Collisions
+   - Ground collision (y >= 550)
+   - Wall collisions (x <= 10 or x >= 590)
+   - Apply elasticity coefficient
+   
+7. Increment Iteration
+   - Check if should continue
+   - Loop back to step 2 or complete
+
+Current State:
+- Node: ${graph.currentNode || 'Not started'}
+- Iteration: ${graph.ctx.iteration}
+- Running: ${graph.ctx.running}`;
+            
+            document.getElementById('flowView').textContent = flow;
+        }
+
+        // Initialize
+        window.mermaid.initialize({ startOnLoad: false, theme: 'dark' });
+        drawScene();
+    </script>
+</body>
+</html>

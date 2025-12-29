@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Financial Calculator - Complex MCG Calculations</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui; background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 350px 1fr 400px; gap: 20px; }
+        .panel { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+        h1 { color: #2c3e50; margin-bottom: 10px; font-size: 24px; }
+        h2 { color: #2c3e50; margin-bottom: 15px; font-size: 18px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; color: #34495e; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+        input { width: 100%; padding: 8px; border: 2px solid #ecf0f1; border-radius: 6px; font-size: 14px; }
+        input:focus { outline: none; border-color: #3498db; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .result-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; }
+        .result-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); }
+        .result-value { font-weight: 700; font-size: 18px; }
+        .calc-log { max-height: 600px; overflow-y: auto; }
+        .calc-step { padding: 10px; margin-bottom: 8px; border-radius: 6px; font-size: 12px; border-left: 4px solid; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .step-input { background: #e3f2fd; border-color: #2196f3; }
+        .step-calc { background: #f3e5f5; border-color: #9c27b0; }
+        .step-result { background: #e8f5e9; border-color: #4caf50; }
+        .step-header { font-weight: 600; margin-bottom: 4px; }
+        .step-detail { font-size: 11px; color: #666; font-family: monospace; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+        th { background: #34495e; color: white; padding: 8px; text-align: left; }
+        td { padding: 6px 8px; border-bottom: 1px solid #ecf0f1; }
+        
+        /* Dev Mode */
+        .dev-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            color: #2c3e50;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 2000;
+            font-weight: 600;
+        }
+        .dev-toggle:hover { background: #ecf0f1; }
+        .dev-panel {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 600px;
+            max-height: 80vh;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 1999;
+        }
+        .dev-panel.active { display: flex; }
+        .dev-tabs {
+            display: flex;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        .dev-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .dev-tab.active {
+            background: white;
+            color: #3498db;
+            border-bottom: 2px solid #3498db;
+            margin-bottom: -2px;
+        }
+        .dev-content {
+            flex: 1;
+            overflow: auto;
+            padding: 20px;
+        }
+        .mermaid { background: #f8f9fa; padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDevPanel()">🔧 Dev Mode</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-tabs">
+            <button class="dev-tab active" onclick="switchDevTab('graph')">Graph</button>
+            <button class="dev-tab" onclick="switchDevTab('flow')">Flow</button>
+        </div>
+        <div class="dev-content">
+            <div id="graphTab" style="display:block;">
+                <pre class="mermaid" id="mermaidGraph"></pre>
+            </div>
+            <div id="flowTab" style="display:none;">
+                <pre id="flowView" style="font-size: 12px; color: #666; white-space: pre-wrap;"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="panel">
+            <h2>💰 Loan Calculator</h2>
+            <div class="form-group"><label>Loan Amount ($)</label><input type="number" id="principal" value="300000"></div>
+            <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="rate" value="6.5" step="0.1"></div>
+            <div class="form-group"><label>Term (years)</label><input type="number" id="term" value="30"></div>
+            <div class="form-group"><label>Down Payment ($)</label><input type="number" id="down" value="60000"></div>
+            <div class="form-group"><label>Property Tax ($/year)</label><input type="number" id="tax" value="6000"></div>
+            <div class="form-group"><label>Insurance ($/year)</label><input type="number" id="ins" value="1200"></div>
+            <div class="form-group"><label>Extra Payment ($/month)</label><input type="number" id="extra" value="0"></div>
+            <button class="btn-primary" onclick="calculate()">📊 Calculate</button>
+        </div>
+        <div class="panel">
+            <h1>Results</h1>
+            <div class="result-card">
+                <h2 style="color: white; margin-bottom: 15px;">Monthly Payment</h2>
+                <div class="result-item"><span>Principal & Interest</span><span class="result-value" id="pi">$0</span></div>
+                <div class="result-item"><span>Property Tax</span><span class="result-value" id="taxM">$0</span></div>
+                <div class="result-item"><span>Insurance</span><span class="result-value" id="insM">$0</span></div>
+                <div class="result-item" style="border-top: 2px solid rgba(255,255,255,0.5); margin-top: 10px; padding-top: 10px;">
+                    <span style="font-size: 18px;">Total</span><span class="result-value" style="font-size: 24px;" id="total">$0</span>
+                </div>
+            </div>
+            <div id="schedule"></div>
+        </div>
+        <div class="panel">
+            <h2>🔢 Calculation Steps</h2>
+            <div class="calc-log" id="log"></div>
+        </div>
+    </div>
+    <script>
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        class CalcGraph {
+            constructor() {
+                this.nodes = new Map();
+                this.edges = [];
+                this.current = null;
+                this.ctx = { data: {} };
+                this.handlers = [];
+            }
+            on(h) { this.handlers.push(h); return this; }
+            emit(type, data) { this.handlers.forEach(h => h({ type, ...data })); }
+            node(id, calc) { this.nodes.set(id, calc); return this; }
+            edge(from, to) { this.edges.push({ from, to }); return this; }
+            async run(start) {
+                this.current = start;
+                while (this.current) {
+                    await this.nodes.get(this.current)?.(this.ctx);
+                    this.current = this.edges.find(e => e.from === this.current)?.to;
+                }
+            }
+        }
+
+        const graph = new CalcGraph()
+            .node('input', async (ctx) => {
+                ctx.data.principal = parseFloat(document.getElementById('principal').value);
+                ctx.data.down = parseFloat(document.getElementById('down').value);
+                ctx.data.loan = ctx.data.principal - ctx.data.down;
+                ctx.data.rate = parseFloat(document.getElementById('rate').value) / 100 / 12;
+                ctx.data.months = parseFloat(document.getElementById('term').value) * 12;
+                ctx.data.tax = parseFloat(document.getElementById('tax').value);
+                ctx.data.ins = parseFloat(document.getElementById('ins').value);
+                ctx.data.extra = parseFloat(document.getElementById('extra').value);
+                graph.emit('Input', { cat: 'input', loan: ctx.data.loan, rate: (ctx.data.rate * 1200).toFixed(2) + '%' });
+            })
+            .node('payment', async (ctx) => {
+                const P = ctx.data.loan, r = ctx.data.rate, n = ctx.data.months;
+                ctx.data.pi = P * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+                graph.emit('Payment', { cat: 'calc', formula: 'M = P[r(1+r)^n]/[(1+r)^n-1]', result: '$' + ctx.data.pi.toFixed(2) });
+            })
+            .node('costs', async (ctx) => {
+                ctx.data.taxM = ctx.data.tax / 12;
+                ctx.data.insM = ctx.data.ins / 12;
+                ctx.data.total = ctx.data.pi + ctx.data.taxM + ctx.data.insM;
+                graph.emit('Costs', { cat: 'calc', total: '$' + ctx.data.total.toFixed(2) });
+            })
+            .node('amortization', async (ctx) => {
+                let bal = ctx.data.loan, totalInt = 0, month = 0;
+                const schedule = [];
+                const pmt = ctx.data.pi + ctx.data.extra;
+                while (bal > 0.01 && month < ctx.data.months) {
+                    month++;
+                    const int = bal * ctx.data.rate;
+                    let prin = Math.min(pmt - int, bal);
+                    bal -= prin;
+                    totalInt += int;
+                    if (month <= 12 || month % 12 === 0) schedule.push({ month, prin, int, bal });
+                }
+                ctx.data.schedule = schedule;
+                ctx.data.totalInt = totalInt;
+                ctx.data.payoff = month;
+                graph.emit('Amortization', { cat: 'result', interest: '$' + totalInt.toFixed(0), months: month });
+            })
+            .edge('input', 'payment')
+            .edge('payment', 'costs')
+            .edge('costs', 'amortization');
+
+        graph.on(e => {
+            const log = document.getElementById('log');
+            const step = document.createElement('div');
+            step.className = `calc-step step-${e.cat}`;
+            step.innerHTML = `<div class="step-header">${e.type}</div><div class="step-detail">${JSON.stringify(e).slice(0, 200)}</div>`;
+            log.insertBefore(step, log.firstChild);
+        });
+
+        async function calculate() {
+            await graph.run('input');
+            const d = graph.ctx.data;
+            document.getElementById('pi').textContent = '$' + d.pi.toFixed(2);
+            document.getElementById('taxM').textContent = '$' + d.taxM.toFixed(2);
+            document.getElementById('insM').textContent = '$' + d.insM.toFixed(2);
+            document.getElementById('total').textContent = '$' + d.total.toFixed(2);
+            
+            let html = '<h2>Amortization Schedule (First Year)</h2><table><tr><th>Month</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>';
+            d.schedule.slice(0, 12).forEach(r => {
+                html += `<tr><td>${r.month}</td><td>$${r.prin.toFixed(2)}</td><td>$${r.int.toFixed(2)}</td><td>$${r.bal.toFixed(0)}</td></tr>`;
+            });
+            html += '</table>';
+            html += `<p style="margin-top: 15px;"><strong>Total Interest:</strong> $${d.totalInt.toFixed(0)}</p>`;
+            html += `<p><strong>Payoff Time:</strong> ${(d.payoff / 12).toFixed(1)} years</p>`;
+            document.getElementById('schedule').innerHTML = html;
+        }
+
+        // Dev Mode Functions
+        window.toggleDevPanel = function() {
+            document.getElementById('devPanel').classList.toggle('active');
+            if (document.getElementById('devPanel').classList.contains('active')) {
+                updateDevPanel();
+            }
+        };
+
+        window.switchDevTab = function(tab) {
+            document.querySelectorAll('.dev-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('graphTab').style.display = tab === 'graph' ? 'block' : 'none';
+            document.getElementById('flowTab').style.display = tab === 'flow' ? 'block' : 'none';
+            if (tab === 'graph') updateMermaid();
+            if (tab === 'flow') updateFlow();
+        };
+
+        function updateDevPanel() {
+            updateMermaid();
+            updateFlow();
+        }
+
+        function updateMermaid() {
+            let mermaid = `flowchart TD
+  START((Start)) --> input
+  input["Input Validation"]
+  payment["Calculate Monthly Payment"]
+  costs["Calculate Additional Costs"]
+  amortization["Generate Amortization Schedule"]
+  
+  input --> payment
+  payment --> costs
+  costs --> amortization
+  
+  style ${graph.current || 'input'} fill:#3498db,stroke:#2c3e50,stroke-width:3px`;
+            
+            const el = document.getElementById('mermaidGraph');
+            el.textContent = mermaid;
+            el.removeAttribute('data-processed');
+            window.mermaid.init(undefined, el);
+        }
+
+        function updateFlow() {
+            const d = graph.ctx.data;
+            const flow = `Financial Calculation Flow:
+
+1. Input Validation
+   - Loan amount: $${d.loan?.toLocaleString() || '0'}
+   - Interest rate: ${d.rate ? (d.rate * 1200).toFixed(2) : '0'}%
+   - Term: ${d.months ? (d.months / 12).toFixed(0) : '0'} years
+   
+2. Monthly Payment Calculation
+   - Formula: M = P[r(1+r)^n]/[(1+r)^n-1]
+   - P (Principal): $${d.loan?.toLocaleString() || '0'}
+   - r (Monthly rate): ${d.rate ? d.rate.toFixed(6) : '0'}
+   - n (Payments): ${d.months || '0'}
+   - Result: $${d.pi?.toFixed(2) || '0'}
+   
+3. Additional Costs
+   - Property tax: $${d.taxM?.toFixed(2) || '0'}/month
+   - Insurance: $${d.insM?.toFixed(2) || '0'}/month
+   - Total monthly: $${d.total?.toFixed(2) || '0'}
+   
+4. Amortization Schedule
+   - Iterative calculation for ${d.months || '0'} months
+   - Tracks principal vs interest split
+   - Handles extra payments: $${d.extra || '0'}/month
+   - Total interest: $${d.totalInt?.toFixed(0) || '0'}
+   - Payoff time: ${d.payoff ? (d.payoff / 12).toFixed(1) : '0'} years
+
+Current Node: ${graph.current || 'Not started'}`;
+            
+            document.getElementById('flowView').textContent = flow;
+        }
+
+        // Initialize Mermaid
+        window.mermaid.initialize({ startOnLoad: false, theme: 'default' });
+    </script>
+</body>
+</html>

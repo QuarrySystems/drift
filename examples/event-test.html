@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Mechanism Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+        .main-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .event-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        h1 { color: #333; margin-bottom: 10px; font-size: 24px; }
+        h2 { color: #555; margin-bottom: 15px; font-size: 18px; }
+        .subtitle { color: #666; margin-bottom: 20px; font-size: 14px; }
+        .question {
+            margin: 20px 0;
+        }
+        .question h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover { background: #5568d3; }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #666;
+        }
+        .btn-secondary:hover { background: #d0d0d0; }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .event-log {
+            margin-top: 15px;
+        }
+        .event-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .event-graph { background: #e3f2fd; border-color: #2196f3; color: #1565c0; }
+        .event-node { background: #f3e5f5; border-color: #9c27b0; color: #6a1b9a; }
+        .event-action { background: #e8f5e9; border-color: #4caf50; color: #2e7d32; }
+        .event-guard { background: #fff3e0; border-color: #ff9800; color: #e65100; }
+        .event-error { background: #ffebee; border-color: #f44336; color: #c62828; }
+        .event-header {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .event-detail {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 13px;
+        }
+        .stat-label { color: #666; }
+        .stat-value { font-weight: 600; color: #333; }
+        .clear-btn {
+            width: 100%;
+            padding: 8px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        .clear-btn:hover { background: #d32f2f; }
+        .completion {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .completion-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        .completion h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .completion p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-panel">
+            <h1>Event Mechanism Test</h1>
+            <p class="subtitle">Simple 3-step form to demonstrate graph and node events</p>
+            
+            <div id="questionContainer"></div>
+            
+            <div class="button-group">
+                <button class="btn-secondary" id="prevBtn" onclick="handlePrevious()">Previous</button>
+                <button class="btn-primary" id="nextBtn" onclick="handleNext()">Next</button>
+            </div>
+        </div>
+
+        <div class="event-panel">
+            <h2>Event Monitor</h2>
+            <button class="clear-btn" onclick="clearEvents()">Clear Events</button>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">Current Node:</span>
+                    <span class="stat-value" id="currentNode">-</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Step:</span>
+                    <span class="stat-value" id="stepCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Total Events:</span>
+                    <span class="stat-value" id="eventCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Graph Events:</span>
+                    <span class="stat-value" id="graphEventCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Node Events:</span>
+                    <span class="stat-value" id="nodeEventCount">0</span>
+                </div>
+            </div>
+
+            <div class="event-log" id="eventLog"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ========================================
+        // Simplified MCG Implementation
+        // ========================================
+        // NOTE: This is a simplified inline MCG implementation for demo purposes.
+        // For production use, import the full ManagedCyclicGraph class:
+        //   import { ManagedCyclicGraph } from '../dist/managed-cyclic-graph-v2.js';
+        // ========================================
+        
+        // Simple event-aware graph builder
+        class EventGraph {
+            constructor(id) {
+                this.id = id;
+                this.nodes = new Map();
+                this.edges = [];
+                this.guards = new Map();
+                this.currentNode = null;
+                this.startNode = null;
+                this.ctx = { data: {}, history: [], step: 0 };
+                this.eventLog = [];
+                this.graphEventHandlers = [];
+                this.nodeEventHandlers = new Map();
+            }
+
+            // Event subscription
+            onGraphEvent(handler) {
+                this.graphEventHandlers.push(handler);
+                return this;
+            }
+
+            onNodeEvent(nodeId, handler) {
+                if (!this.nodeEventHandlers.has(nodeId)) {
+                    this.nodeEventHandlers.set(nodeId, []);
+                }
+                this.nodeEventHandlers.get(nodeId).push(handler);
+                return this;
+            }
+
+            // Emit events
+            emitGraphEvent(type, data) {
+                const event = { type, timestamp: Date.now(), ...data };
+                this.eventLog.push({ category: 'graph', ...event });
+                this.graphEventHandlers.forEach(handler => handler(event, this.ctx));
+            }
+
+            emitNodeEvent(nodeId, type, data) {
+                const event = { type, nodeId, timestamp: Date.now(), ...data };
+                this.eventLog.push({ category: 'node', ...event });
+                const handlers = this.nodeEventHandlers.get(nodeId) || [];
+                handlers.forEach(handler => handler(event, this.ctx));
+            }
+
+            guard(id, fn) { this.guards.set(id, fn); return this; }
+            
+            node(id, config) { 
+                this.nodes.set(id, { id, ...config }); 
+                return this; 
+            }
+            
+            edge(from, to, guardId, priority = 0) {
+                this.edges.push({ from, to, guard: guardId, priority });
+                return this;
+            }
+
+            start(nodeId) { 
+                this.startNode = nodeId; 
+                this.currentNode = nodeId;
+                this.emitGraphEvent('GraphStart', { startNode: nodeId });
+                return this; 
+            }
+
+            getNextNode() {
+                const validEdges = this.edges
+                    .filter(e => e.from === this.currentNode)
+                    .filter(e => {
+                        if (!e.guard || e.guard === 'any') return true;
+                        const guardFn = this.guards.get(e.guard);
+                        const result = guardFn ? guardFn(this.ctx) : false;
+                        this.emitGraphEvent('GuardEvaluated', { 
+                            guard: e.guard, 
+                            from: e.from, 
+                            to: e.to, 
+                            passed: result 
+                        });
+                        return result;
+                    })
+                    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+                return validEdges[0]?.to || null;
+            }
+
+            moveToNode(nodeId) {
+                const prevNode = this.currentNode;
+                
+                if (this.currentNode) {
+                    this.emitNodeEvent(this.currentNode, 'NodeExit', { step: this.ctx.step });
+                    this.ctx.history.push(this.currentNode);
+                }
+
+                this.currentNode = nodeId;
+                this.ctx.step++;
+
+                this.emitGraphEvent('StepStart', { 
+                    step: this.ctx.step, 
+                    nodeId, 
+                    previousNode: prevNode 
+                });
+
+                this.emitNodeEvent(nodeId, 'NodeEnter', { step: this.ctx.step });
+
+                const node = this.nodes.get(nodeId);
+                if (node?.onEnter) {
+                    this.emitNodeEvent(nodeId, 'ActionExecute', { 
+                        action: 'onEnter', 
+                        step: this.ctx.step 
+                    });
+                    node.onEnter(this.ctx);
+                }
+            }
+
+            moveToPrevious() {
+                const prev = this.ctx.history.pop();
+                if (prev) {
+                    this.emitNodeEvent(this.currentNode, 'NodeExit', { step: this.ctx.step });
+                    this.currentNode = prev;
+                    this.ctx.step--;
+                    this.emitGraphEvent('StepBack', { step: this.ctx.step, nodeId: prev });
+                    this.emitNodeEvent(prev, 'NodeEnter', { step: this.ctx.step });
+                    return true;
+                }
+                return false;
+            }
+
+            getCurrentNode() { return this.nodes.get(this.currentNode); }
+            setData(key, value) { 
+                this.ctx.data[key] = value;
+                this.emitGraphEvent('DataUpdated', { key, value });
+            }
+            getData(key) { return this.ctx.data[key]; }
+        }
+
+        // Build simple graph
+        const graph = new EventGraph('simpleForm')
+            .guard('any', () => true)
+            .guard('hasName', ctx => ctx.data.name && ctx.data.name.length > 0)
+            .guard('hasAge', ctx => ctx.data.age && ctx.data.age > 0)
+            
+            .node('start', {
+                label: 'Welcome',
+                question: 'What is your name?',
+                type: 'text',
+                dataKey: 'name',
+                onEnter: (ctx) => {
+                    console.log('Entered start node');
+                }
+            })
+            .node('age', {
+                label: 'Age',
+                question: 'How old are you?',
+                type: 'number',
+                dataKey: 'age'
+            })
+            .node('summary', {
+                label: 'Summary',
+                question: 'Review your information',
+                type: 'review'
+            })
+            .node('complete', {
+                label: 'Complete',
+                isEndpoint: true
+            })
+            
+            .edge('start', 'age', 'hasName', 10)
+            .edge('age', 'summary', 'hasAge', 10)
+            .edge('summary', 'complete', 'any', 10)
+            
+            .start('start');
+
+        // Subscribe to events
+        let eventCounter = 0;
+        let graphEventCounter = 0;
+        let nodeEventCounter = 0;
+
+        graph.onGraphEvent((event, ctx) => {
+            eventCounter++;
+            graphEventCounter++;
+            addEventToLog('graph', event);
+            updateStats();
+        });
+
+        ['start', 'age', 'summary', 'complete'].forEach(nodeId => {
+            graph.onNodeEvent(nodeId, (event, ctx) => {
+                eventCounter++;
+                nodeEventCounter++;
+                addEventToLog('node', event);
+                updateStats();
+            });
+        });
+
+        function addEventToLog(category, event) {
+            const log = document.getElementById('eventLog');
+            const item = document.createElement('div');
+            item.className = `event-item event-${category}`;
+            
+            let icon = '';
+            if (event.type === 'GraphStart') icon = '🚀';
+            else if (event.type === 'StepStart') icon = '▶️';
+            else if (event.type === 'StepBack') icon = '◀️';
+            else if (event.type === 'NodeEnter') icon = '📥';
+            else if (event.type === 'NodeExit') icon = '📤';
+            else if (event.type === 'ActionExecute') icon = '⚡';
+            else if (event.type === 'GuardEvaluated') icon = event.passed ? '✅' : '❌';
+            else if (event.type === 'DataUpdated') icon = '💾';
+            
+            item.innerHTML = `
+                <div class="event-header">${icon} ${event.type}</div>
+                <div class="event-detail">${formatEventDetail(event)}</div>
+            `;
+            
+            log.insertBefore(item, log.firstChild);
+            
+            // Keep only last 50 events
+            while (log.children.length > 50) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        function formatEventDetail(event) {
+            const details = [];
+            if (event.nodeId) details.push(`Node: ${event.nodeId}`);
+            if (event.step !== undefined) details.push(`Step: ${event.step}`);
+            if (event.guard) details.push(`Guard: ${event.guard}`);
+            if (event.passed !== undefined) details.push(`Result: ${event.passed ? 'Pass' : 'Fail'}`);
+            if (event.key) details.push(`Key: ${event.key}`);
+            if (event.value !== undefined) details.push(`Value: ${JSON.stringify(event.value)}`);
+            if (event.action) details.push(`Action: ${event.action}`);
+            return details.join(' | ') || 'No details';
+        }
+
+        function updateStats() {
+            document.getElementById('currentNode').textContent = graph.currentNode || '-';
+            document.getElementById('stepCount').textContent = graph.ctx.step;
+            document.getElementById('eventCount').textContent = eventCounter;
+            document.getElementById('graphEventCount').textContent = graphEventCounter;
+            document.getElementById('nodeEventCount').textContent = nodeEventCounter;
+        }
+
+        window.clearEvents = function() {
+            document.getElementById('eventLog').innerHTML = '';
+            eventCounter = 0;
+            graphEventCounter = 0;
+            nodeEventCounter = 0;
+            graph.eventLog = [];
+            updateStats();
+        };
+
+        function renderQuestion() {
+            const node = graph.getCurrentNode();
+            if (!node) return;
+
+            const container = document.getElementById('questionContainer');
+            
+            if (node.isEndpoint) {
+                container.innerHTML = `
+                    <div class="completion">
+                        <div class="completion-icon">✅</div>
+                        <h2>Complete!</h2>
+                        <p>Check the event log to see all the events that fired.</p>
+                        <button class="btn-primary" onclick="resetForm()">Start Over</button>
+                    </div>
+                `;
+                document.getElementById('prevBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'none';
+                return;
+            }
+
+            if (node.type === 'review') {
+                container.innerHTML = `
+                    <div class="question">
+                        <h3>${node.question}</h3>
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-top: 10px;">
+                            <p><strong>Name:</strong> ${graph.getData('name')}</p>
+                            <p><strong>Age:</strong> ${graph.getData('age')}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const value = graph.getData(node.dataKey) || '';
+                container.innerHTML = `
+                    <div class="question">
+                        <h3>${node.question}</h3>
+                        <input type="${node.type}" id="input_${node.dataKey}" 
+                               value="${value}" placeholder="Enter ${node.dataKey}">
+                    </div>
+                `;
+            }
+
+            document.getElementById('prevBtn').disabled = graph.ctx.history.length === 0;
+            document.getElementById('prevBtn').style.display = 'block';
+            document.getElementById('nextBtn').style.display = 'block';
+        }
+
+        window.handleNext = function() {
+            const node = graph.getCurrentNode();
+            
+            if (node.type === 'review' || node.isEndpoint) {
+                const next = graph.getNextNode();
+                if (next) {
+                    graph.moveToNode(next);
+                    renderQuestion();
+                }
+                return;
+            }
+
+            const input = document.getElementById(`input_${node.dataKey}`);
+            if (!input || !input.value) {
+                alert('Please fill in the field');
+                return;
+            }
+
+            graph.setData(node.dataKey, input.value);
+            
+            const next = graph.getNextNode();
+            if (next) {
+                graph.moveToNode(next);
+                renderQuestion();
+            }
+        };
+
+        window.handlePrevious = function() {
+            if (graph.moveToPrevious()) {
+                renderQuestion();
+            }
+        };
+
+        window.resetForm = function() {
+            graph.ctx = { data: {}, history: [], step: 0 };
+            graph.currentNode = graph.startNode;
+            clearEvents();
+            graph.emitGraphEvent('GraphReset', {});
+            renderQuestion();
+        };
+
+        // Initialize
+        updateStats();
+        renderQuestion();
+    </script>
+</body>
+</html>

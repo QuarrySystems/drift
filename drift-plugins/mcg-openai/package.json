@@ -1,0 +1,32 @@
+{
+  "name": "@quarry-systems/drift-openai",
+  "version": "0.1.0",
+  "description": "OpenAI provider plugin for Drift AI",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "clean": "rimraf dist || rm -rf dist",
+    "dev": "tsc -p . --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "example": "npx ts-node examples/basic-usage.ts",
+    "example:basic": "npx ts-node examples/basic-usage.ts",
+    "example:plugin": "npx ts-node examples/plugin-based-usage.ts"
+  },
+  "keywords": [
+    "drift",
+    "plugin",
+    "ai",
+    "llm",
+    "openai",
+    "gpt",
+    "chatgpt"
+  ],
+  "author": "Brett Nye",
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "vitest": "^2.1.0"
+  }
+}

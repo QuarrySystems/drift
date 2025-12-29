@@ -1,0 +1,29 @@
+{
+  "name": "@quarry-systems/drift-http",
+  "version": "0.1.1",
+  "description": "HTTP plugin for Drift",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "scripts": {
+    "build": "tsc -p .",
+    "clean": "rimraf dist || rm -rf dist",
+    "dev": "tsc -p . --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "example": "npx ts-node examples/basic-usage.ts",
+    "example:basic": "npx ts-node examples/basic-usage.ts",
+    "example:advanced": "npx ts-node examples/advanced-workflow.ts",
+    "example:plugin": "npx ts-node examples/plugin-based-usage.ts"
+  },
+  "keywords": [
+    "drift",
+    "plugin",
+    "http"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "vitest": "^2.1.0"
+  }
+}

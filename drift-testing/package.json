@@ -1,0 +1,28 @@
+{
+  "name": "@quarry-systems/drift-testing",
+  "version": "0.3.0-alpha.1",
+  "type": "commonjs",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "author": "Brett Nye",
+  "license": "SEE LICENSE IN LICENSE-AGPL AND LICENSE-COMMERCIAL.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QuarrySystems/drift",
+    "directory": "drift-testing"
+  },
+  "bugs": {
+    "url": "https://github.com/QuarrySystems/drift/issues"
+  },
+  "homepage": "https://github.com/QuarrySystems/drift#readme",
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "test": "npx nx test drift-testing"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  }
+}

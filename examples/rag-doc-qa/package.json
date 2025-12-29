@@ -1,0 +1,34 @@
+{
+  "name": "rag-doc-qa",
+  "version": "1.0.0",
+  "description": "RAG-based documentation Q&A system using MCG",
+  "type": "module",
+  "scripts": {
+    "ingest": "tsx src/ingest.ts",
+    "query": "tsx src/query.ts",
+    "dev": "tsx watch src/query.ts",
+    "build": "tsc",
+    "start": "node dist/query.js"
+  },
+  "keywords": [
+    "rag",
+    "mcg",
+    "documentation",
+    "qa",
+    "llm"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@quarry-systems/drift-core": "file:../../drift-core",
+    "@quarry-systems/drift-openai": "file:../../drift-plugins/mcg-openai",
+    "@quarry-systems/drift-secrets": "file:../../drift-plugins/mcg-secrets",
+    "@quarry-systems/drift-vector-chroma": "file:../../drift-plugins/mcg-vector-chroma",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Hyperparameter Tuner - MCG Iterative Optimization</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script defer src="tuner-graph.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dev-toggle" onclick="toggleDev()">🔧 View Training Flow</div>
+    <div class="dev-panel" id="devPanel">
+        <div class="dev-content">
+            <h2>Hyperparameter Tuning MCG Flow</h2>
+            <pre class="mermaid" id="mermaidGraph"></pre>
+            <div class="why-box">
+                <h3>🎯 Why MCG for AI/ML:</h3>
+                <ul>
+                    <li><strong>Iterative Training:</strong> Loop until convergence</li>
+                    <li><strong>Convergence Detection:</strong> Auto-stop when improvement plateaus</li>
+                    <li><strong>Early Stopping:</strong> Prevent overfitting with max iterations</li>
+                    <li><strong>State Tracking:</strong> Remember all hyperparameter combinations</li>
+                    <li><strong>Adaptive Search:</strong> Adjust search strategy based on results</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Left Panel: Controls -->
+        <div class="panel">
+            <h2>🎛️ Training Configuration</h2>
+            
+            <div class="form-group">
+                <label>Learning Rate</label>
+                <input type="number" id="learningRate" value="0.01" step="0.001" min="0.001" max="1">
+            </div>
+            
+            <div class="form-group">
+                <label>Batch Size</label>
+                <select id="batchSize">
+                    <option value="16">16</option>
+                    <option value="32" selected>32</option>
+                    <option value="64">64</option>
+                    <option value="128">128</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Hidden Layers</label>
+                <input type="number" id="hiddenLayers" value="2" min="1" max="5">
+            </div>
+            
+            <div class="form-group">
+                <label>Dropout Rate</label>
+                <input type="number" id="dropout" value="0.2" step="0.1" min="0" max="0.5">
+            </div>
+            
+            <div class="form-group">
+                <label>Convergence Threshold (%)</label>
+                <input type="number" id="threshold" value="0.5" step="0.1" min="0.1" max="5">
+            </div>
+            
+            <div class="form-group">
+                <label>Max Iterations</label>
+                <input type="number" id="maxIter" value="50" min="10" max="200">
+            </div>
+            
+            <button class="btn-primary" onclick="startTraining()">🚀 Start Training</button>
+            <button class="btn-secondary" onclick="stopTraining()">⏸️ Stop Training</button>
+            <button class="btn-secondary" onclick="resetTraining()">🔄 Reset</button>
+            
+            <div class="info-box">
+                <h3>🎯 MCG Advantages:</h3>
+                <ul>
+                    <li><strong>Convergence:</strong> Auto-stops when stable</li>
+                    <li><strong>Adaptive:</strong> Adjusts learning rate</li>
+                    <li><strong>Early Stopping:</strong> Prevents overfitting</li>
+                    <li><strong>State Preservation:</strong> Full training history</li>
+                    <li><strong>Resumable:</strong> Can pause and continue</li>
+                </ul>
+            </div>
+
+            <div class="comparison-box">
+                <h3>❌ Why DAG/Cyclic Can't Work:</h3>
+                <div class="comparison-item dag">
+                    <strong>DAG:</strong> Can't iterate until convergence
+                </div>
+                <div class="comparison-item cyclic">
+                    <strong>Cyclic:</strong> No convergence detection - trains forever
+                </div>
+                <div class="comparison-item mcg">
+                    <strong>MCG:</strong> Iterates until stable + max limit ✅
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel: Main Display -->
+        <div class="panel">
+            <h1>AI Hyperparameter Tuner</h1>
+            <p class="subtitle">MCG-powered iterative optimization with convergence detection</p>
+            
+            <div class="status-card" id="statusCard">
+                <div class="status-indicator converging" id="statusIndicator">
+                    <span class="status-icon">🔄</span>
+                    <span class="status-text">Ready to Train</span>
+                </div>
+            </div>
+            
+            <div class="metric-grid">
+                <div class="metric-box loss">
+                    <div class="metric-label">Validation Loss</div>
+                    <div class="metric-value" id="valLoss">-</div>
+                    <div class="metric-change" id="lossChange">-</div>
+                </div>
+                <div class="metric-box accuracy">
+                    <div class="metric-label">Accuracy</div>
+                    <div class="metric-value" id="accuracy">-</div>
+                    <div class="metric-change" id="accChange">-</div>
+                </div>
+                <div class="metric-box iteration">
+                    <div class="metric-label">Iteration</div>
+                    <div class="metric-value" id="iteration">0</div>
+                    <div class="metric-change" id="iterInfo">-</div>
+                </div>
+                <div class="metric-box improvement">
+                    <div class="metric-label">Improvement</div>
+                    <div class="metric-value" id="improvement">-</div>
+                    <div class="metric-change" id="improvementInfo">-</div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="lossChart"></canvas>
+            </div>
+            
+            <h3>Best Hyperparameters</h3>
+            <div class="hyperparams" id="bestHyperparams">
+                <div class="hyperparam-item">
+                    <span class="hyperparam-label">Learning Rate:</span>
+                    <span class="hyperparam-value">-</span>
+                </div>
+                <div class="hyperparam-item">
+                    <span class="hyperparam-label">Batch Size:</span>
+                    <span class="hyperparam-value">-</span>
+                </div>
+                <div class="hyperparam-item">
+                    <span class="hyperparam-label">Hidden Layers:</span>
+                    <span class="hyperparam-value">-</span>
+                </div>
+                <div class="hyperparam-item">
+                    <span class="hyperparam-label">Dropout:</span>
+                    <span class="hyperparam-value">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Training Log -->
+        <div class="panel">
+            <h2>📊 Training Log</h2>
+            <p class="subtitle">Real-time optimization progress</p>
+            <div class="training-log" id="trainingLog"></div>
+        </div>
+    </div>
+</body>
+</html>

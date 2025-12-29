@@ -1,0 +1,40 @@
+{
+  "name": "drift-openai",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/drift/drift-plugins/mcg-openai/src",
+  "projectType": "library",
+  "release": {
+    "version": {
+      "manifestRootsToUpdate": ["dist/{projectRoot}"],
+      "currentVersionResolver": "git-tag",
+      "fallbackCurrentVersionResolver": "disk"
+    }
+  },
+  "tags": ["drift", "plugin"],
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/drift/drift-plugins/mcg-openai",
+        "main": "libs/drift/drift-plugins/mcg-openai/src/index.ts",
+        "tsConfig": "libs/drift/drift-plugins/mcg-openai/tsconfig.lib.json",
+        "assets": ["libs/drift/drift-plugins/mcg-openai/*.md"]
+      }
+    },
+    "test": {
+      "executor": "@nx/vite:test",
+      "outputs": ["{options.reportsDirectory}"],
+      "options": {
+        "configFile": "libs/drift/drift-plugins/mcg-openai/vitest.config.ts",
+        "passWithNoTests": true,
+        "reportsDirectory": "../../../../../../coverage/libs/drift/drift-plugins/mcg-openai"
+      }
+    },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    }
+  }
+}
